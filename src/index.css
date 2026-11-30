@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F3F0E7;
+  --color-forest: #172923;
+  --color-forest-mid: #213830;
+  --color-research: #356657;
+  --color-sage: #DCE5D9;
+  --color-vermilion: #D55C43;
+  --color-gold: #D5AD67;
+  --color-paper-border: #D9D5CA;
+  --color-warm-surface: #FAF8F4;
+
+  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-editorial: "Manrope", "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F3F0E7;
+    color: #172923;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #356657;
+    outline-offset: 2px;
+  }
+}
+
+/* Signature organic breathing & scanning animations (compositor-only, respects reduced motion) */
+@keyframes organoidBreathe {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.028) rotate(1.2deg);
+  }
+}
+
+@keyframes organoidCounterDrift {
+  0%, 100% {
+    transform: scale(1) translate(0px, 0px) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.975) translate(3px, -2px) rotate(-1.6deg);
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+@keyframes evidenceFlow {
+  0% {
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes particleFloat {
+  0%, 100% {
+    transform: translate(0px, 0px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate(6px, -8px);
+    opacity: 0.65;
+  }
+}
+
+.animate-organoid-breathe {
+  animation: organoidBreathe 9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  transform-origin: center;
+}
+
+.animate-organoid-drift {
+  animation: organoidCounterDrift 12s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  transform-origin: center;
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 7.5s linear infinite;
+}
+
+.animate-evidence-flow {
+  stroke-dasharray: 6 4;
+  animation: evidenceFlow 1.4s linear infinite;
+}
+
+.animate-particle-float {
+  animation: particleFloat 8s ease-in-out infinite;
+}
+
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-screen-enter {
+  animation: screenFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-organoid-breathe,
+  .animate-organoid-drift,
+  .animate-scan-sweep,
+  .animate-evidence-flow,
+  .animate-particle-float,
+  .animate-screen-enter {
+    animation: none !important;
+  }
+}
+
+/* Print styling for Reports & Export */
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  .print-report-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+}

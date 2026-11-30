@@ -1,0 +1,1743 @@
+# NEUROTRACE — THE EVIDENCE ATLAS
+## Complete Animated Frontend Prototype | Product, Scientific Architecture, UX and Visual Design Specification
+
+You are designing and building a sophisticated, high-fidelity, fully interactive frontend prototype for **NEUROTRACE — THE EVIDENCE ATLAS**.
+
+This is not a generic biotechnology dashboard. It is not merely an organoid segmentation tool. It is not simply an image-analysis application.
+
+NEUROTRACE is an:
+
+**EVIDENCE-FIRST, RELIABILITY-AWARE BRAIN ORGANOID DRUG-SCREENING INTELLIGENCE PLATFORM.**
+
+Its purpose is to help researchers move beyond individual image measurements and understand the reliability, limitations, provenance and scientific sufficiency of the evidence behind a screening result.
+
+The application must communicate one central philosophy:
+
+**A measurement is not automatically evidence. A result is not automatically reliable. And a convincing-looking image is not automatically a trustworthy scientific conclusion.**
+
+The complete frontend must communicate this philosophy through its visual identity, screen architecture, interactions, terminology, scientific explanations and reporting workflows.
+
+---
+
+# PART I — PRODUCT IDENTITY AND CORE VISION
+
+## 1. Product identity
+
+Product name: NEUROTRACE
+
+Product descriptor: The Evidence Atlas
+
+Full technical identity: Evidence-First, Reliability-Aware Brain Organoid Drug Screening Intelligence.
+
+Primary tagline:
+
+**Beyond Image Analysis. Towards Trustworthy Drug-Screening Evidence.**
+
+Supporting statement:
+
+"From experimental design to microscopy, morphology, reliability assessment and research reporting — understand not only what an assay shows, but how much confidence its evidence deserves."
+
+### The problem NEUROTRACE addresses
+
+Brain-organoid research and pharmacological screening generate multiple layers of experimental evidence.
+
+However, the process can be vulnerable to disconnected tools and hidden limitations:
+
+- Experimental-design problems may influence later interpretation.
+- Microscopy acquisition artefacts can distort visual observations.
+- Segmentation errors can create incorrect measurements.
+- Organoid identity may be lost or incorrectly linked across imaging days.
+- Morphological differences can be mistaken for biological responses.
+- Technical replicates can be incorrectly treated as independent biological evidence.
+- Insufficient concentration-response coverage can make potency estimates unreliable.
+- A screening result may appear convincing even when one or more upstream evidence layers are weak.
+
+NEUROTRACE brings these stages into one transparent investigation and evidence-assessment workflow.
+
+### Core workflow
+
+Represent the complete product as this connected scientific journey:
+
+**Experimental Design → Microscopy Ingestion → Acquisition Quality Control → Image Segmentation → Organoid Identity and Tracking → Morphological Measurement → Pharmacological Response Analysis → Evidence Reliability Assessment → Failure Attribution → Auditable Reporting.**
+
+Each stage must connect to the next.
+
+A user should be able to trace a displayed result backwards to its source observation, measurement, processing step and experimental context.
+
+### Product differentiator
+
+The primary differentiator is not generic image segmentation, organoid tracking, morphology measurement or a combined dashboard.
+
+The proposed innovation is the integration of:
+
+1. **E-CARFA:** Evidence-Calibrated Assay Reliability and Failure Attribution.
+2. **Failure Autopsy:** a structured investigation of why a seemingly promising result may be unreliable.
+3. **Evidence Navigator:** traceability between experimental design, observations, measurements, derived findings and conclusions.
+4. **Scientific sufficiency gates:** analyses become available only when their required evidence is present.
+
+Make these four elements visible throughout the user experience.
+
+---
+
+# PART II — VISUAL TEMPLATE AND DESIGN LANGUAGE
+
+## 2. The exact visual direction
+
+Use two visual inspirations without copying their websites, branding or exact layouts.
+
+### Inspiration A — Manifold Bio
+
+Use this inspiration for:
+
+- Editorial layout and visual storytelling.
+- Confident, spacious typography.
+- Asymmetric composition.
+- Strong visual hierarchy.
+- Premium biotechnology identity.
+- Restrained use of colour.
+- Clear explanation of complex science.
+- Organic but controlled motion.
+- Large areas of whitespace.
+- Beautiful transitions between scientific narrative and product content.
+
+The feeling should be intelligent, calm, confident and research-oriented.
+
+### Inspiration B — Xymera
+
+Use this inspiration for:
+
+- Sculptural biological visualisations.
+- Premium scientific imagery.
+- Organic three-dimensional forms.
+- Rich but restrained scientific illustration.
+- Visually engaging biological structures.
+- Elegant microscopy-inspired compositions.
+- Depth, layering and dimensionality.
+- Distinctive scientific visual storytelling.
+
+The feeling should be sophisticated, immersive and technologically advanced.
+
+### How to combine them
+
+Do not create a 50/50 generic mixture.
+
+For the NEUROTRACE application:
+
+- Approximately 60% scientific visualisation, microscopy, data, evidence and analytical clarity.
+- Approximately 40% editorial composition, biological aesthetics and restrained organic motion.
+
+The visualisations must support the science. They must not become decoration.
+
+The result should look like a premium research workstation designed for neuroscientists, organoid researchers, biotechnology teams and scientific evaluators.
+
+## 3. Design system
+
+### Colour palette
+
+Use these colours as the main design tokens.
+
+| Token | Colour | Intended use |
+|---|---|---|
+| Archival Ivory | `#F3F0E7` | Primary application canvas |
+| Deep Forest | `#172923` | Sidebar, headings and major text |
+| Research Green | `#356657` | Primary actions and positive evidence |
+| Soft Sage | `#DCE5D9` | Secondary surfaces and subtle highlights |
+| Signal Vermilion | `#D55C43` | Warnings and important findings |
+| Muted Gold | `#D5AD67` | Caution and qualified evidence |
+| Paper Border | `#D9D5CA` | Dividers and card outlines |
+| Warm Surface | `#FAF8F4` | Cards, panels and content surfaces |
+
+Use warm ivory as the dominant background.
+
+Use deep forest for strong structural contrast.
+
+Use muted sage for secondary panels.
+
+Use vermilion sparingly, only when attention is necessary.
+
+Avoid excessive saturated colours.
+
+### Typography
+
+Use:
+
+- DM Serif Display: large page headings and editorial statements.
+- Manrope: supporting descriptions and explanatory content.
+- IBM Plex Sans: navigation, controls, tables and application UI.
+- IBM Plex Mono: technical identifiers, file names, measurements, experiment IDs and timestamps.
+
+Typography should communicate the distinction between narrative, scientific interpretation and raw technical information.
+
+### Typography hierarchy
+
+- Large editorial headline: 44–56 px.
+- Screen heading: 30–38 px.
+- Section heading: 18–23 px.
+- Panel title: 15–17 px.
+- Body text: 13–15 px.
+- Technical labels: 11–13 px.
+- Metadata: IBM Plex Mono, 11–13 px.
+
+Keep typography readable. Do not make every element oversized.
+
+### Layout system
+
+Design for a 1440 × 900 desktop viewport first.
+
+Use:
+
+- Fixed left sidebar, approximately 248 px.
+- Main content area with generous horizontal padding.
+- Refined top application header.
+- Consistent grid and alignment.
+- Responsive panels and data tables.
+- Fine borders rather than thick shadows.
+- Restrained corner radii, approximately 8–12 px.
+- Small, purposeful icons.
+- Logical spacing and consistent content density.
+
+Do not make the application look like a template made of ten identical cards.
+
+Each screen should have its own layout suited to its scientific purpose while retaining a coherent design system.
+
+### Sidebar identity
+
+The sidebar should include:
+
+NEUROTRACE
+
+THE EVIDENCE ATLAS
+
+A small elegant organic mark or abstract scientific contour as the symbol. Do not use a generic robot, brain emoji or generic AI logo.
+
+Navigation:
+
+01 — Research Command Centre  
+02 — Assay Sentinel  
+03 — Trust Gate  
+04 — Dual-Zone Vision  
+05 — Organoid Passport  
+06 — Phenotype  
+07 — Response Attribution  
+08 — Failure Autopsy  
+09 — Evidence Navigator  
+10 — Reports & Export
+
+Use fine separators and restrained navigation states.
+
+The active page should be unmistakable without becoming visually loud.
+
+### Top header
+
+Include:
+
+- Current section and breadcrumb.
+- Current workspace.
+- Data-source status.
+- Demo-mode indicator.
+- Notifications.
+- Help and scientific terminology access.
+- User/profile placeholder.
+
+The header must remain consistent across the application.
+
+---
+
+# PART III — ANIMATION AND INTERACTION PHILOSOPHY
+
+## 4. Make the application feel alive
+
+This is an animated prototype, not a static interface.
+
+However, animation must feel like a carefully designed scientific instrument.
+
+### Global animation behaviour
+
+Use:
+
+- Smooth fade and slight directional movement during screen transitions.
+- Staggered entry for main screen sections.
+- Subtle sidebar indicator movement.
+- Smooth tab and segmented-control transitions.
+- Gentle card hover states.
+- Elegant modal appearances.
+- Animated tooltips and notifications.
+- Smooth chart transitions.
+- Animated evidence-graph connections.
+- Carefully controlled biological movement.
+
+Use approximately 180–350 ms for ordinary UI transitions, with longer timing for major visual reveals where appropriate.
+
+Respect reduced-motion settings.
+
+### Signature organic animation system
+
+Create a restrained biological visual language:
+
+- An abstract organoid form that gently breathes.
+- Extremely subtle organic deformation.
+- Fine cellular-like structures.
+- Light drifting particles used sparingly.
+- Layered contours and translucent boundaries.
+- Slow scanning lines.
+- Subtle depth and parallax.
+- Smooth transitions between microscopy and analytical views.
+
+Use these elements particularly in the Command Centre, Dual-Zone Vision and selected empty states.
+
+Do not place moving particles everywhere.
+
+### Signature evidence animation
+
+Build an animated visual language for scientific traceability.
+
+When a user navigates from a finding to its supporting evidence:
+
+1. Highlight the selected finding.
+2. Reveal the dependency line.
+3. Illuminate the supporting observation.
+4. Reveal the associated measurement or design element.
+5. Show the evidence details.
+
+This creates a recognisable NEUROTRACE interaction pattern.
+
+---
+
+# PART IV — SCIENTIFIC DATA MODEL AND INTEGRITY
+
+## 5. Distinguish real source context from demonstration data
+
+This requirement is essential.
+
+The prototype must have three clearly separated data states.
+
+### State A — Published dataset context
+
+Display verified source-level information about the public brain-organoid dataset.
+
+Use this source:
+
+Schröter et al., "A large and diverse brain organoid dataset of 1,400 cross-laboratory images of 64 trackable brain organoids from four different clones."
+
+Scientific Data, 2024.
+
+Zenodo DOI: `10.5281/zenodo.10301912`
+
+Source URL:
+`https://zenodo.org/records/10301912`
+
+The published dataset contains:
+
+- More than 1,400 brightfield images.
+- 64 trackable organoid lineages.
+- Four clones: `wt2D`, `A1A-1`, `TH2-7`, `B2A-2`.
+- Ten imaging days: 2, 5, 8, 10, 12, 16, 19, 22, 25 and 30.
+- Imaging from two independent laboratories.
+- A CSV manifest with one image observation per row.
+- Corresponding source images and manually created binary outer-organoid segmentation masks.
+
+Lab A images are JPEG, 1024 × 768 pixels.
+
+Lab B images are TIFF, 1388 × 1040 pixels.
+
+The corresponding mask represents the outer organoid area. It is not a ground-truth internal dark-core or necrosis annotation.
+
+Display the published statistics as **SOURCE DATASET INFORMATION**, not as locally imported project files.
+
+Include a source attribution area and links to the dataset and paper.
+
+### State B — Local user-data state
+
+Initially, show:
+
+- Imported manifest: 0.
+- Imported images: 0.
+- Imported masks: 0.
+- Processed observations: 0.
+- Generated measurements: 0.
+
+Do not invent local files.
+
+Use accurate empty states that explain what the user can import next.
+
+### State C — Synthetic demonstration workspace
+
+Provide an explicit toggle labelled:
+
+**SYNTHETIC DEMO WORKSPACE**
+
+This should be ON by default for the judge-facing visual demonstration.
+
+Display a persistent indicator in the application header:
+
+**SYNTHETIC DEMO DATA — NOT EXPERIMENTAL RESULTS**
+
+Use unmistakably fictional identifiers:
+
+- `DEMO-ORG-001`
+- `DEMO-ORG-002`
+- `DEMO-EXP-001`
+- `DEMO-PLATE-001`
+- `DEMO-IMG-001`
+
+All illustrative data and charts must retain this label.
+
+Switching off the demo workspace must reveal genuine empty states.
+
+Do not mix synthetic data with published dataset statistics.
+
+Never generate fictitious records and imply they came from the public dataset.
+
+### Dataset ingestion rules
+
+The CSV manifest is the source of truth for observations.
+
+Use its actual fields, including:
+
+- `org_id`
+- `img_id`
+- `Day`
+- `Clone`
+- `Imaging`
+- `org_size_px2`
+- `org_size_µm2`
+
+Important:
+
+- `org_id` identifies a lineage.
+- `img_id` identifies a specific imaging observation.
+- Use actual `img_id` values from the manifest.
+- Never generate image IDs by combining clone and day values.
+- Never assume every organoid has every imaging-day or laboratory combination.
+- Never generate a full 64 × 10 or 64 × 10 × 2 record grid.
+- Derive actual availability from manifest rows and file inventory.
+
+The public dataset is a valuable organoid development and image-analysis dataset. It is not a controlled pharmacological screening dataset with matched compound dose-response arms, controls and metadata sufficient to establish drug potency.
+
+Some compounds appear within the developmental culture protocol. Do not incorrectly state that the dataset contains no chemical compounds whatsoever.
+
+The limitation is the absence of the controlled experimental structure needed for a valid screening dose-response analysis.
+
+### Scientific language rules
+
+Use the phrase:
+
+**Dark-core candidate**
+
+Do not call an unvalidated dark region confirmed necrosis.
+
+Use:
+
+**Outer organoid boundary**
+
+Do not describe it as proof of a viable cellular rim.
+
+Do not claim that size alone proves viability, toxicity or drug response.
+
+Do not infer drug-induced neurotoxicity from morphology alone.
+
+Do not automatically infer causality from correlation.
+
+Do not treat technical replicates as independent biological replicates.
+
+Clearly distinguish:
+
+- Biological replicate.
+- Technical replicate.
+- Organoid lineage.
+- Individual observation.
+- Experimental condition.
+- Image acquisition.
+- Derived measurement.
+
+Preserve original files conceptually and keep display enhancement separate from calibrated measurements.
+
+---
+
+# PART V — CENTRAL INNOVATION: E-CARFA
+
+## 6. Build the evidence-reliability architecture
+
+The central innovation must be visible throughout the application.
+
+Name:
+
+**E-CARFA — Evidence-Calibrated Assay Reliability and Failure Attribution.**
+
+It is a proposed project-specific framework, not an established validated industry standard.
+
+Display its six dimensions independently.
+
+### Dimension 01 — Acquisition Reliability
+
+Assesses whether the microscopy observation is sufficiently reliable for downstream use.
+
+Consider:
+
+- Image resolution.
+- Focus and blur.
+- Illumination uniformity.
+- Exposure and saturation.
+- Contrast limitations.
+- Image artefacts.
+- Acquisition metadata.
+- Laboratory-specific differences.
+- Pixel-scale availability and provenance.
+
+### Dimension 02 — Segmentation Reliability
+
+Assesses whether the organoid boundary extraction is sufficiently reliable.
+
+Consider:
+
+- Boundary continuity.
+- Leakage into background.
+- Missing boundary regions.
+- Irregular contour behaviour.
+- Artefact sensitivity.
+- Difference between predicted and reference masks when a valid reference exists.
+- Limitations of threshold-based or model-based segmentation.
+
+### Dimension 03 — Identity & Tracking Continuity
+
+Assesses whether observations linked across time genuinely belong to the same organoid lineage.
+
+Consider:
+
+- Identity consistency.
+- Missing time points.
+- Duplicate observations.
+- Ambiguous identity links.
+- Lineage continuity.
+- Imaging-day gaps.
+- Cross-laboratory correspondence.
+
+### Dimension 04 — Measurement Validity
+
+Assesses whether derived morphological measurements are properly supported.
+
+Consider:
+
+- Mask completeness.
+- Pixel-to-micrometre conversion.
+- Image calibration.
+- Measurement reproducibility.
+- Unit consistency.
+- Shape-measurement limitations.
+- Original versus enhanced image separation.
+
+### Dimension 05 — Experimental-Design Integrity
+
+Assesses the quality and structure of the planned or performed assay.
+
+Consider:
+
+- Control groups.
+- Treatment conditions.
+- Concentration assignment.
+- Vehicle controls.
+- Randomisation.
+- Plate allocation.
+- Biological and technical replicate structure.
+- Treatment duration.
+- Potential edge effects.
+- Metadata completeness.
+
+### Dimension 06 — Statistical Sufficiency
+
+Assesses whether the available experimental observations can support the intended analysis.
+
+Consider:
+
+- Sample size.
+- Biological replicate sufficiency.
+- Technical replicate structure.
+- Missing observations.
+- Variability.
+- Independent experimental units.
+- Appropriate statistical models.
+- Dose-response coverage.
+- Control distribution availability.
+
+### Important E-CARFA interface rule
+
+Never collapse these six dimensions into an arbitrary single percentage or total reliability score.
+
+Give each dimension its own evidence state:
+
+- Supported.
+- Caution.
+- Insufficient evidence.
+- Not assessed.
+
+These states must be determined only from available information in the prototype. Do not fabricate assessment certainty.
+
+Each dimension must have:
+
+1. Current status.
+2. Supporting evidence.
+3. Identified issues.
+4. Missing evidence.
+5. Dependencies.
+6. Suggested verification action.
+
+When evidence is missing, show **NOT ASSESSED** or **INSUFFICIENT EVIDENCE**, rather than a green success indicator.
+
+Create a visually distinctive E-CARFA summary component that can be reused across multiple screens.
+
+---
+
+# PART VI — ALL TEN APPLICATION SCREENS
+
+## 7. SCREEN 01: RESEARCH COMMAND CENTRE
+
+### Purpose
+
+The Command Centre is the user's central research workspace.
+
+It should create an immediate impression of scientific intelligence, control and clarity.
+
+### Opening experience
+
+Headline:
+
+**The evidence behind every observation.**
+
+Supporting description:
+
+"Explore organoid development, experimental integrity, microscopy quality and the reliability of screening evidence from one connected research workspace."
+
+Include:
+
+- Workspace name.
+- Demo-mode status.
+- Data provenance status.
+- Recent research activity.
+- Current experiment selector.
+- Navigation shortcuts.
+
+### Main visual structure
+
+Build an asymmetric editorial dashboard.
+
+Left/main area:
+- A large biological visualisation featuring a softly animated, abstract organoid.
+- Cohort and lineage exploration.
+- Longitudinal imaging timeline.
+
+Right/secondary area:
+- E-CARFA evidence overview.
+- Research alerts.
+- Recent activity.
+- Critical evidence gaps.
+
+Lower area:
+- Recent observations.
+- Dataset provenance.
+- Pending investigation items.
+- Latest report previews.
+
+### Important components
+
+**Dataset overview**
+
+Separate published dataset statistics from imported user-data counts.
+
+**Lineage explorer**
+
+Show actual lineage information only when manifest data exists.
+
+Allow the user to click a demo lineage and open its Organoid Passport.
+
+**Research activity timeline**
+
+Use illustrative events only in synthetic demo mode.
+
+**E-CARFA overview**
+
+Show the six independent dimensions with their current evidence states.
+
+**Quick actions**
+
+- Plan an assay.
+- Import a dataset.
+- Inspect an image.
+- Investigate a result.
+- Explore evidence.
+- Generate a report.
+
+All shortcuts must navigate to the appropriate screen.
+
+### Required interactions
+
+- Select a workspace.
+- Toggle demo mode.
+- Open a lineage.
+- Select a recent observation.
+- Open an evidence dimension.
+- Navigate through quick actions.
+- Filter activity.
+
+---
+
+## 8. SCREEN 02: ASSAY SENTINEL
+
+### Purpose
+
+Assay Sentinel is the prospective experimental-design workstation.
+
+It helps researchers design and inspect an experiment before interpreting downstream observations.
+
+This is a major project feature and deserves exceptional interface detail.
+
+### Page heading
+
+**Design the experiment. Protect the evidence.**
+
+Supporting text:
+
+"Build a traceable experimental plan, organise treatment conditions and inspect plate allocation before collecting observations."
+
+### Main sections
+
+#### A. Experiment identity
+
+Fields:
+
+- Experiment name.
+- Experiment ID.
+- Research objective.
+- Organoid model.
+- Clone or model information.
+- Planned plate format.
+- Treatment duration.
+- Experimental notes.
+- Owner/research group placeholder.
+
+Show an experiment status:
+
+- Draft.
+- Design in progress.
+- Ready for review.
+- Requires attention.
+
+Do not claim that an experiment has been scientifically validated merely because a form is completed.
+
+#### B. Condition manager
+
+Create an editable condition-management interface.
+
+Default example categories:
+
+1. Untreated control.
+2. Vehicle control.
+3. Positive control.
+4. Compound treatment.
+5. Blank/media control.
+6. Custom condition.
+
+Allow users to:
+
+- Create conditions.
+- Edit conditions.
+- Delete conditions.
+- Duplicate conditions.
+- Inspect condition details.
+- Assign meaningful colours.
+
+Condition fields:
+
+- Condition ID.
+- Condition name.
+- Condition category.
+- Compound name.
+- Concentration.
+- Concentration unit.
+- Vehicle.
+- Exposure duration.
+- Biological rationale.
+- Notes.
+
+#### C. 96-well plate interface
+
+Create a sophisticated interactive 96-well plate.
+
+Correct structure:
+
+- Rows A–H.
+- Columns 01–12.
+- 96 individual wells.
+
+Requirements:
+
+- Every well is clickable.
+- Single-well selection.
+- Multi-well selection.
+- Row selection.
+- Column selection.
+- Range selection where practical.
+- Assign selected wells to a condition.
+- Clear assignments.
+- Inspect well details.
+- Show selected well state.
+- Hover information.
+- Colour legend.
+- Live assignment counters.
+
+The plate must initially show all wells as unassigned.
+
+When a condition is assigned, update the well colour and all relevant counts.
+
+Show a selected-well inspection panel.
+
+Create an assignment dialog with clear condition choices.
+
+Do not use decorative circles that fail to correspond to actual clickable wells.
+
+#### D. Concentration-series planner
+
+Provide:
+
+- Compound selector.
+- Starting concentration.
+- Unit.
+- Dilution factor.
+- Number of concentration levels.
+- Replicate setting.
+- Preview of planned concentrations.
+- Validation and range warnings.
+
+Show the dilution calculations transparently.
+
+Planned concentrations are not observed response values.
+
+Do not generate IC50 or EC50 from planned concentrations alone.
+
+#### E. Replicate hierarchy
+
+Make biological and technical replicates visually distinct.
+
+Explain their relationship.
+
+Warn users when an experimental structure might incorrectly treat multiple technical measurements as independent biological samples.
+
+#### F. Randomisation
+
+Include:
+
+- Randomisation setting.
+- Seed input.
+- Block configuration.
+- Plate allocation preview.
+- Randomise action.
+- Reset action.
+- Review-before-apply confirmation.
+
+Show clearly whether a displayed allocation is planned or observed.
+
+#### G. E-CARFA design review
+
+Make Dimensions 05 and 06 prominent.
+
+Show:
+
+- Experimental-design integrity.
+- Statistical sufficiency.
+
+Display issues arising from the current frontend state.
+
+Example checks:
+
+- Missing control group.
+- No vehicle information.
+- Incomplete condition metadata.
+- No biological replicate grouping.
+- Incomplete concentration plan.
+- Potentially confounded plate allocation.
+- Insufficient planned replication information.
+
+Do not automatically mark all checks as passed.
+
+### Required interactions
+
+The entire plate, condition manager, randomisation controls, concentration planner, forms, summaries and findings must work.
+
+All plate counts must be calculated from local application state.
+
+This should be one of the strongest interactive screens in the product.
+
+---
+
+## 9. SCREEN 03: TRUST GATE
+
+### Purpose
+
+Trust Gate evaluates whether acquired research files and microscopy observations are appropriate for downstream analysis.
+
+### Heading
+
+**Before analysis, establish trust in the data.**
+
+### Sections
+
+#### A. File ingestion workspace
+
+Create a refined file-import area.
+
+Support interface categories for:
+
+- CSV manifests.
+- JPEG images.
+- PNG images.
+- TIFF images.
+- NumPy mask files.
+- Relevant metadata files.
+
+Allow the user to select local files.
+
+For this frontend prototype:
+
+- Display selected filenames.
+- Display file type and size where available.
+- Allow removal of staged files.
+- Distinguish staged files from successfully parsed files.
+- Parse CSV locally only if the browser implementation can genuinely do so.
+- Preview supported images locally.
+- Do not pretend to decode TIFF or NumPy files when no real decoder is implemented.
+
+Do not upload files to an external server.
+
+#### B. Manifest reconciliation
+
+Show:
+
+- Manifest status.
+- Parsed row count.
+- Available image count.
+- Matching image count.
+- Missing image references.
+- Missing mask references.
+- Duplicate image identifiers.
+- Unsupported formats.
+
+Use actual parsed rows if a real manifest is selected.
+
+If the parser has not been implemented, mark the manifest as staged or awaiting parsing instead of inventing results.
+
+#### C. Acquisition QC
+
+Display distinct areas for:
+
+- Image resolution.
+- Focus and blur.
+- Exposure.
+- Illumination variation.
+- Contrast.
+- Artefact warnings.
+- Missing acquisition metadata.
+- Pixel-scale availability.
+- Laboratory and source information.
+
+Make findings expandable.
+
+Include severity categories:
+
+- Information.
+- Caution.
+- Critical.
+- Not assessed.
+
+#### D. Provenance preservation
+
+Include a clear file-provenance panel.
+
+Show:
+
+- Original filename.
+- Source.
+- Import date when genuinely available.
+- File status.
+- Processing status.
+- Enhancement history.
+- Measurement eligibility.
+
+Keep the original file conceptually separate from an enhanced display version.
+
+### Important restriction
+
+The frontend prototype must not claim to calculate actual QC metrics when it has not processed the image.
+
+Clearly distinguish sample findings from actual file-derived information.
+
+---
+
+## 10. SCREEN 04: DUAL-ZONE VISION
+
+### Purpose
+
+A dedicated scientific microscopy inspection workstation.
+
+This should be one of the most visually impressive screens.
+
+### Heading
+
+**See the structure. Separate the evidence.**
+
+Supporting text:
+
+"Inspect the outer organoid boundary and internal dark-core candidate as separate visual regions."
+
+### Main layout
+
+Left:
+- Image selection and observation metadata.
+
+Centre:
+- Large microscopy viewing canvas.
+
+Right:
+- Layer controls.
+- Measurement and observation details.
+- Interpretation limitations.
+
+### Visualisation requirements
+
+Create an illustrative brightfield organoid visual.
+
+Label it:
+
+**ILLUSTRATIVE MICROSCOPY — SYNTHETIC DEMO**
+
+Overlay layers:
+
+1. Original image layer.
+2. Outer boundary layer.
+3. Dark-core candidate layer.
+4. Measurement annotation layer.
+5. Scale-bar layer.
+6. Optional inspection annotations.
+
+Each layer must be independently togglable.
+
+### Interactive controls
+
+- Zoom in.
+- Zoom out.
+- Fit to screen.
+- Reset view.
+- Toggle outer boundary.
+- Toggle dark-core candidate.
+- Toggle annotations.
+- Toggle scale bar.
+- Contrast preview.
+- Brightness preview.
+- Threshold control interface.
+- Before/after visual comparison.
+
+Controls must update the visual state.
+
+### Scientific presentation
+
+Show an explicit distinction between:
+
+**Outer organoid region:** a boundary-based image-analysis region.
+
+**Dark-core candidate:** an internal visually darker region that may be investigated, but must not automatically be identified as necrosis.
+
+Never label the outer boundary as a viable rim.
+
+Do not imply that the displayed illustrative contour is the output of a validated segmentation model.
+
+Show segmentation reliability as NOT ASSESSED in empty-data mode.
+
+---
+
+## 11. SCREEN 05: ORGANOID PASSPORT
+
+### Purpose
+
+Maintain the identity, history and longitudinal observations of an organoid.
+
+### Heading
+
+**Every lineage has a history. Preserve it.**
+
+### Layout
+
+Top:
+- Organoid identity.
+- Lineage ID.
+- Clone.
+- Workspace/source status.
+- Tracking continuity status.
+
+Main:
+- Large morphology image.
+- Observation timeline.
+- Longitudinal comparison.
+
+Side panel:
+- Selected observation details.
+- Acquisition laboratory.
+- Imaging day.
+- Image identifier.
+- Mask reference.
+- Associated metadata.
+- Measurement status.
+
+### Timeline
+
+Support:
+
+- Observation selection.
+- Previous observation.
+- Next observation.
+- Day filtering.
+- Lab/source filtering.
+- Comparison of two selected observations.
+
+Use actual imaging days when working with the published dataset:
+
+Day 2, 5, 8, 10, 12, 16, 19, 22, 25 and 30.
+
+Do not invent missing observations.
+
+If data is incomplete, preserve the gaps.
+
+### Tracking continuity
+
+Display:
+
+- Identity continuity.
+- Missing observations.
+- Duplicate identity warnings.
+- Uncertain links.
+- Timeline gaps.
+- Source provenance.
+
+### Required interactions
+
+Clicking an observation must update the main image, metadata, measurement context and available next actions.
+
+Use smooth transitions between observations.
+
+Synthetic data must remain visibly labelled.
+
+---
+
+## 12. SCREEN 06: PHENOTYPE
+
+### Purpose
+
+Explore morphological measurements and their longitudinal behaviour.
+
+### Heading
+
+**Translate morphology into measurable evidence.**
+
+### Measurement areas
+
+Include:
+
+- Projected area.
+- Perimeter.
+- Circularity.
+- Aspect ratio.
+- Shape descriptors.
+- Longitudinal change.
+- Distribution comparison.
+- Clone-level descriptive comparisons when supported.
+
+### Chart system
+
+Build interactive charts:
+
+1. Morphology over time.
+2. Area distribution.
+3. Shape comparison.
+4. Observation-level comparison.
+5. Selected-lineage comparison.
+
+Each chart must include:
+
+- Axis titles.
+- Units.
+- Hover tooltip.
+- Legend.
+- Filter.
+- Selected metric.
+- Demo-data indicator.
+
+### Interactions
+
+- Change measurement metric.
+- Select lineage.
+- Filter clone.
+- Select imaging day.
+- Compare observations.
+- Toggle chart display.
+- Open observation details.
+
+### Scientific validity
+
+Distinguish source-reported area from mask-derived area.
+
+Only calculate mask-derived measurements when actual masks are available and processed.
+
+Clearly label source-reported and derived values.
+
+Do not imply that morphological change by itself establishes toxicity, viability, mechanism or causality.
+
+In the absence of research data, use synthetic demonstration values only when demo mode is ON.
+
+---
+
+## 13. SCREEN 07: RESPONSE ATTRIBUTION
+
+### Purpose
+
+Explore whether experimental response evidence is sufficient to support pharmacological interpretation.
+
+### Heading
+
+**A response is meaningful only when its evidence is sufficient.**
+
+### Main layout
+
+Left:
+- Experiment selector.
+- Compound or condition selector.
+- Dose/concentration list.
+
+Centre:
+- Dose-response chart.
+- Control comparison.
+- Response distribution.
+
+Right:
+- Statistical sufficiency.
+- Model-fit diagnostics.
+- Missing evidence.
+- Interpretation limitations.
+
+### Dose-response display
+
+Create a synthetic illustrative dose-response curve.
+
+Label it:
+
+**ILLUSTRATIVE CURVE — NOT EXPERIMENTAL EVIDENCE**
+
+Allow the user to:
+
+- Select a compound.
+- Select a response variable.
+- Change concentration group.
+- Inspect condition details.
+- Inspect control information.
+- Toggle the model-fit panel.
+
+### 4PL / IC50 / EC50 gating
+
+Only show a true calculated analysis when the required experimental response data, concentrations, appropriate controls and adequate curve coverage exist.
+
+Otherwise display a locked state with an explanation.
+
+Example:
+
+"IC50 unavailable. A valid concentration-response dataset has not been supplied. Planned concentrations alone are insufficient."
+
+If synthetic demonstration mode is ON, allow an explicitly illustrative fit demonstration, but never call it an experimentally established IC50.
+
+### Z'-factor gating
+
+Only enable this analysis when suitable positive and negative control distributions are available.
+
+Explain that Z'-factor evaluates assay separation/quality, not compound potency.
+
+### Evidence attribution
+
+Show the dependencies behind a response estimate:
+
+- Experiment design.
+- Condition assignment.
+- Treatment observations.
+- Image acquisition.
+- Measurement validity.
+- Control distribution.
+- Statistical sufficiency.
+
+This screen must make scientific limitations visible rather than hide them.
+
+---
+
+## 14. SCREEN 08: FAILURE AUTOPSY
+
+### Purpose
+
+This is the signature innovation of NEUROTRACE.
+
+Make this screen visually distinctive and conceptually powerful.
+
+### Heading
+
+**When a promising result deserves a second look.**
+
+Supporting text:
+
+"Trace apparent screening success through the evidence chain. Investigate where uncertainty enters before trusting the conclusion."
+
+### Visual direction
+
+Use a darker, deeper forest-green investigative canvas in selected sections, balanced with ivory panels.
+
+Create a distinctive evidence-investigation layout.
+
+At the top show:
+
+- Case ID.
+- Experiment ID.
+- Selected result.
+- Investigation status.
+- Overall evidence state.
+
+Do not show an arbitrary overall reliability score.
+
+### Six-layer investigation
+
+Build six independently expandable layers:
+
+1. Experimental-design integrity.
+2. Acquisition reliability.
+3. Segmentation reliability.
+4. Identity and tracking continuity.
+5. Measurement validity.
+6. Statistical sufficiency.
+
+### Each investigation layer must include
+
+- Potential failure signal.
+- Supporting evidence.
+- Alternative explanation.
+- Missing information.
+- Downstream impact.
+- Verification action.
+- Evidence-source link.
+
+### Example illustrative investigation
+
+A hypothetical screening result appears to show a substantial morphological difference between two treatment groups.
+
+The interface should guide the user through questions:
+
+- Were conditions assigned consistently?
+- Was the vehicle control suitable?
+- Were image-acquisition conditions comparable?
+- Did segmentation capture the full outer boundary?
+- Was the organoid identity maintained across observations?
+- Were measurements calibrated?
+- Were technical and biological replicates distinguished?
+- Is the statistical evidence sufficient?
+
+Display potential issues and suggested checks.
+
+Do not automatically conclude that a drug caused the morphological difference.
+
+### Signature evidence trail
+
+When the user selects a suspected failure:
+
+1. Highlight the investigation layer.
+2. Animate the connection to its source.
+3. Reveal the relevant observation or design record.
+4. Display alternative explanations.
+5. Reveal recommended verification actions.
+6. Allow navigation to the corresponding application screen.
+
+### Investigation outcomes
+
+Use qualified language such as:
+
+- Evidence supports further investigation.
+- Potential acquisition issue identified.
+- Identity continuity requires verification.
+- Measurement interpretation is limited.
+- Statistical sufficiency not established.
+- No conclusion can currently be supported.
+
+This screen should make the E-CARFA framework understandable without requiring a long explanation.
+
+---
+
+## 15. SCREEN 09: EVIDENCE NAVIGATOR
+
+### Purpose
+
+Make the provenance of every important conclusion explorable.
+
+### Heading
+
+**Follow every result back to its evidence.**
+
+### Central visualisation
+
+Build a high-quality interactive SVG provenance graph.
+
+Graph relationships:
+
+Experimental design  
+→ Experiment conditions  
+→ Plate wells  
+→ Treatment observations  
+→ Microscopy acquisitions  
+→ Organoid identity  
+→ Segmentation mask  
+→ Morphological measurement  
+→ Statistical analysis  
+→ Evidence assessment  
+→ Research conclusion.
+
+### Node categories
+
+Give each category its own restrained visual treatment:
+
+- Design.
+- Treatment.
+- Acquisition.
+- Identity.
+- Segmentation.
+- Measurement.
+- Statistics.
+- Conclusion.
+
+### Interactions
+
+- Click a node to open its detail panel.
+- Hover to illuminate connections.
+- Hide/show graph layers.
+- Search by demo identifier.
+- Filter by evidence category.
+- Highlight upstream dependencies.
+- Highlight downstream dependencies.
+- Reset graph view.
+- Navigate to the source screen.
+
+### Empty state
+
+When data is absent, show a beautiful empty graph explanation.
+
+Do not populate it with fabricated research provenance.
+
+In demo mode, clearly mark all graph nodes as synthetic.
+
+---
+
+## 16. SCREEN 10: REPORTS & EXPORT
+
+### Purpose
+
+Create auditable, professional scientific reports from available evidence.
+
+### Heading
+
+**Make the evidence understandable. Make the limitations visible.**
+
+### Report configuration
+
+Provide selectable report sections:
+
+- Executive overview.
+- Experiment metadata.
+- Data provenance.
+- Source image inventory.
+- Acquisition QC.
+- Segmentation summary.
+- Organoid tracking.
+- Morphology analysis.
+- Pharmacological response.
+- E-CARFA findings.
+- Failure Autopsy.
+- Evidence limitations.
+- Methodology.
+- References.
+
+### Report preview
+
+Design a professional scientific report preview.
+
+Use:
+
+- Ivory paper surface.
+- Elegant serif headings.
+- Precise tables.
+- Technical monospaced metadata.
+- Scientific charts.
+- Clearly separated interpretation and limitations.
+- Dataset/source references.
+- Processing provenance.
+- Date and report identifier when actually generated.
+
+### Export interactions
+
+- Select report sections.
+- Preview report.
+- Print.
+- Download a demonstration report if a real client-side export is implemented.
+- Reset configuration.
+
+Never show an export success message if no export has actually occurred.
+
+In synthetic mode, every generated demonstration report must be labelled synthetic.
+
+### Report readiness
+
+Do not mark a report as fully ready when essential evidence is absent.
+
+Show missing report dependencies and available sections.
+
+---
+
+# PART VII — END-TO-END USER JOURNEYS
+
+## 17. Connect every screen
+
+The application must not behave like ten disconnected pages.
+
+Implement the following journeys.
+
+### Journey A — Research overview
+
+Command Centre  
+→ select a lineage  
+→ Organoid Passport  
+→ select an imaging observation  
+→ Phenotype  
+→ inspect the measurement's evidence.
+
+### Journey B — Experimental design
+
+Assay Sentinel  
+→ create a condition  
+→ plan a concentration series  
+→ select plate wells  
+→ assign conditions  
+→ inspect replicate structure  
+→ review experimental-design findings.
+
+### Journey C — Image inspection
+
+Trust Gate  
+→ stage an image  
+→ inspect file status  
+→ navigate to Dual-Zone Vision  
+→ toggle boundary and dark-core candidate overlays  
+→ inspect visual limitations.
+
+### Journey D — Evidence investigation
+
+Command Centre  
+→ Failure Autopsy  
+→ select a potential failure signal  
+→ inspect its evidence  
+→ navigate to the corresponding Trust Gate or Assay Sentinel item  
+→ return to the investigation.
+
+### Journey E — Provenance
+
+Evidence Navigator  
+→ select a node  
+→ inspect its dependencies  
+→ open the associated source screen  
+→ return to the graph.
+
+### Journey F — Research reporting
+
+Reports & Export  
+→ select report sections  
+→ inspect missing evidence  
+→ preview the report  
+→ print or export where actually implemented.
+
+### Shared state
+
+Maintain coherent frontend state between the screens.
+
+Examples:
+
+- A condition created in Assay Sentinel must appear in its plate assignment selector.
+- Changing well assignments must update the plate summary.
+- Selecting a lineage must carry into the Organoid Passport.
+- Selecting an observation must carry into Phenotype.
+- Toggling image layers must update the viewer.
+- Selecting a Failure Autopsy issue must reveal the corresponding evidence details.
+- Selecting evidence graph nodes must open their associated information.
+- Changing demo mode must update the entire application consistently.
+
+---
+
+# PART VIII — FRONTEND IMPLEMENTATION AND INTERACTION REQUIREMENTS
+
+## 18. Technical implementation scope
+
+Build using:
+
+- React.
+- TypeScript.
+- Reusable components.
+- Local browser state.
+- SVG for custom charts and graphs where appropriate.
+- CSS transitions and keyframe animations.
+- Responsive layout.
+
+This is a frontend-only prototype.
+
+Do not build a backend.
+
+Do not connect external databases.
+
+Do not connect Firebase or Supabase.
+
+Do not require external API keys.
+
+Do not implement real AI inference.
+
+Do not claim to have performed real segmentation, QC, statistical validation or scientific analysis when only illustrative data is displayed.
+
+### Functional requirements
+
+Every visible interactive element must work.
+
+Implement:
+
+- Navigation.
+- Tabs.
+- Dropdowns.
+- Search.
+- Filters.
+- Toggles.
+- Modal dialogs.
+- Confirmation dialogs.
+- Toast notifications.
+- Expandable panels.
+- Selectable rows.
+- Interactive charts.
+- Searchable data views.
+- Well-plate interactions.
+- Timeline controls.
+- Layer visibility.
+- Graph-node selection.
+- Report configuration.
+- Clear and reset actions.
+- Demo-mode switching.
+
+No dead buttons.
+
+No fake loading operation that claims to complete a scientific process.
+
+No decorative controls that appear usable but have no action.
+
+### Empty, warning and success states
+
+Design meaningful states for:
+
+- No data.
+- File staged.
+- File successfully parsed.
+- Unsupported format.
+- Missing metadata.
+- Insufficient evidence.
+- Potential QC concern.
+- Selected item.
+- Completed frontend interaction.
+- Demo-only analysis.
+
+The visual design should be consistent across all these states.
+
+### Responsive behaviour
+
+Prioritise desktop at 1440 × 900.
+
+Support narrower laptop and tablet layouts.
+
+Do not allow the primary plate, charts or data panels to overflow awkwardly.
+
+---
+
+# PART IX — FINAL VISUAL ACCEPTANCE CRITERIA
+
+## 19. What the finished NEUROTRACE prototype must feel like
+
+It must look like an established scientific software product, not an ordinary student dashboard.
+
+A judge should be able to understand the product's purpose within 30 seconds.
+
+The first impression should communicate:
+
+- Biological research.
+- Microscopy.
+- Evidence traceability.
+- Experimental integrity.
+- Reliability assessment.
+- Scientific discipline.
+
+The product must feel premium, technically serious, visually distinctive and coherent.
+
+### Highest-priority screens
+
+Give exceptional visual and interaction quality to these four screens:
+
+**1. Research Command Centre**
+
+Must create the immediate premium-product impression.
+
+**2. Assay Sentinel**
+
+Must demonstrate genuine interaction and experimental-design thinking through its 96-well plate and condition management.
+
+**3. Dual-Zone Vision**
+
+Must communicate the visual scientific workflow in an intuitive way.
+
+**4. Failure Autopsy**
+
+Must communicate the project's core innovation and differentiation.
+
+The remaining six screens must complete the research workflow and remain equally polished in design quality.
+
+### Final acceptance test
+
+Do not consider the frontend complete until a user can:
+
+1. Open the Command Centre and understand the product.
+2. Switch between demo and empty-data modes.
+3. Explore the research workspace.
+4. Open all ten application screens.
+5. Create and edit conditions.
+6. Select and assign 96-well plate positions.
+7. See plate counts update.
+8. Explore concentration planning.
+9. Inspect an illustrative microscopy image.
+10. Toggle visualisation layers.
+11. Navigate organoid observations.
+12. Change phenotype metrics and filters.
+13. Understand why potency calculations may be unavailable.
+14. Open and investigate a Failure Autopsy case.
+15. Explore the evidence graph.
+16. Configure and preview a report.
+17. Return to other screens without losing relevant frontend state.
+
+### Final creative direction
+
+Do not sacrifice scientific integrity for visual spectacle.
+
+Do not sacrifice interaction quality for decorative animation.
+
+Do not sacrifice clarity for complexity.
+
+The final result should feel like:
+
+**MANIFOLD-LEVEL EDITORIAL CLARITY + XYMERA-INSPIRED SCIENTIFIC VISUAL DEPTH + NEUROTRACE'S OWN EVIDENCE-FIRST INTELLIGENCE.**
+
+Build the complete application, with all ten screens, shared state, functional local interactions, carefully designed animations, and the complete NEUROTRACE identity.
+
+The intended output is a high-fidelity, animated, fully clickable frontend demonstration suitable for a national-level hackathon presentation and scientific product evaluation.
