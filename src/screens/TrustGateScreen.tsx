@@ -19,11 +19,13 @@ function formatBytes(bytes: number): string {
 export const TrustGateScreen: React.FC = () => {
   const {
     demoMode,
+    setDemoMode,
     stagedFiles,
     stageLocalFiles,
     removeStagedFile,
     clearStagedFiles,
     reconciliation,
+    localLineages,
     openObservationInScreen,
     navigateTo,
   } = useNeurotrace();
@@ -48,6 +50,13 @@ export const TrustGateScreen: React.FC = () => {
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       await stageLocalFiles(e.dataTransfer.files);
     }
+  };
+
+  const openLocalScreen = (target: 'dual-zone-vision' | 'organoid-passport' | 'phenotype') => {
+    if (demoMode) {
+      setDemoMode(false);
+    }
+    navigateTo(target, { returnFrom: 'trust-gate' });
   };
 
   const qcItems = demoMode
@@ -123,18 +132,19 @@ export const TrustGateScreen: React.FC = () => {
               Drop research files here or browse local folders
             </div>
             <p className="text-[12px] text-[#4E5E57] font-editorial max-w-lg mx-auto">
-              Supported categories: CSV manifests (parsed genuinely in browser), JPEG/PNG images
-              (local preview), TIFF images & NumPy masks (staged for inventory matching; not decoded
-              natively in browser), and metadata files.
+              Supported categories: CSV manifests (RFC-4180 parsed locally &amp; hydrated by{' '}
+              <span className="font-mono">org_id</span>), JPEG/PNG images (real local preview only —
+              not measurement eligible until mask &amp; scale are verified), TIFF images &amp; NumPy
+              masks (explicitly unsupported for browser decoding; staged as inventory only).
             </p>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#5D6C66]">
               <span>.csv manifest</span>
               <span>·</span>
-              <span>.jpg / .png preview</span>
+              <span>.jpg / .png preview only</span>
               <span>·</span>
-              <span>.tif / .tiff staged</span>
+              <span>.tif / .tiff unsupported</span>
               <span>·</span>
-              <span>.npy mask staged</span>
+              <span>.npy mask unsupported</span>
             </div>
             <div className="pt-1">
               <button
@@ -215,9 +225,10 @@ export const TrustGateScreen: React.FC = () => {
             </div>
           ) : (
             <div className="p-4 rounded-[8px] bg-[#F3F0E7]/65 border border-[#D9D5CA] text-[12px] text-[#4E5E57] font-editorial">
-              Local inventory is currently empty (0 manifests, 0 images, 0 masks). Selecting a CSV
-              manifest parses actual rows locally; selecting JPEG/PNG files renders genuine previews
-              without fabricating QC metrics.
+              Local inventory is currently empty (0 manifests, 0 images, 0 masks). Selecting a valid
+              Schröter-format CSV manifest hydrates real <span className="font-mono">org_id</span>{' '}
+              lineages into Organoid Passport and Phenotype; selecting JPEG/PNG files renders real
+              previews in Dual-Zone Vision without claiming measurement eligibility.
             </div>
           )}
         </div>
@@ -232,13 +243,29 @@ export const TrustGateScreen: React.FC = () => {
               </span>
             </div>
 
+            {reconciliation.fatalHeaderError && (
+              <div
+                role="alert"
+                className="p-3 rounded-[8px] bg-[#D55C43]/12 border border-[#D55C43]/40 text-[12px] text-[#9E3520] space-y-1"
+              >
+                <div className="font-mono text-[11px] font-semibold">
+                  FATAL CSV HEADER VALIDATION ERROR — 0 ROWS IMPORTED
+                </div>
+                {reconciliation.parseErrors.map((err, idx) => (
+                  <p key={idx} className="font-editorial">
+                    {err}
+                  </p>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {[
                 { label: 'Parsed rows', val: reconciliation.parsedRowCount },
+                { label: 'Hydrated org_id', val: localLineages.length },
                 { label: 'Staged images', val: reconciliation.availableImageCount },
                 { label: 'Matched images', val: reconciliation.matchingImageCount },
                 { label: 'Missing img refs', val: reconciliation.missingImageRefs.length },
-                { label: 'Missing mask refs', val: reconciliation.missingMaskRefs.length },
                 { label: 'Duplicate img_id', val: reconciliation.duplicateImageIds.length },
               ].map((m) => (
                 <div
@@ -253,11 +280,59 @@ export const TrustGateScreen: React.FC = () => {
               ))}
             </div>
 
+            {(localLineages.length > 0 || reconciliation.availableImageCount > 0) && (
+              <div className="pt-2 border-t border-[#D9D5CA] space-y-2">
+                <div className="font-mono text-[10.5px] text-[#356657] font-semibold">
+                  INSPECT HYDRATED LOCAL DATA
+                </div>
+                {localLineages.length > 0 && (
+                  <p className="font-mono text-[11px] text-[#4E5E57]">
+                    Hydrated org_id:{' '}
+                    {localLineages
+                      .slice(0, 6)
+                      .map((l) => l.org_id)
+                      .join(', ')}
+                    {localLineages.length > 6 ? ` +${localLineages.length - 6} more` : ''}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openLocalScreen('dual-zone-vision')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-[#356657]/40 bg-[#DCE5D9]/60 text-[11px] font-medium text-[#172923] hover:bg-[#DCE5D9]"
+                  >
+                    <span>Dual-Zone Vision</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </button>
+                  {localLineages.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openLocalScreen('organoid-passport')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-[#356657]/40 bg-[#DCE5D9]/60 text-[11px] font-medium text-[#172923] hover:bg-[#DCE5D9]"
+                      >
+                        <span>Organoid Passport ({localLineages.length})</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openLocalScreen('phenotype')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-[#356657]/40 bg-[#DCE5D9]/60 text-[11px] font-medium text-[#172923] hover:bg-[#DCE5D9]"
+                      >
+                        <span>Phenotype</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
             {reconciliation.unsupportedFiles.length > 0 && (
               <p className="text-[12px] text-[#9A6F22] font-editorial">
                 Browser decoding note: {reconciliation.unsupportedFiles.length} staged TIFF/NumPy
-                file(s) ({reconciliation.unsupportedFiles.slice(0, 3).join(', ')}) are tracked in
-                inventory but not decoded in browser.
+                file(s) ({reconciliation.unsupportedFiles.slice(0, 3).join(', ')}) are explicitly
+                unsupported for native browser decoding and remain staged as inventory only.
               </p>
             )}
           </div>
@@ -267,7 +342,8 @@ export const TrustGateScreen: React.FC = () => {
             <div className="border-b border-[#D9D5CA] pb-2.5">
               <h2 className="font-serif text-[20px] text-[#172923]">Provenance Preservation</h2>
               <p className="text-[11px] text-[#5D6C66] font-editorial">
-                Original files remain conceptually separate from display enhancements.
+                Original files remain separate from display previews; previewing never grants
+                calibrated measurement eligibility.
               </p>
             </div>
 
@@ -310,13 +386,26 @@ export const TrustGateScreen: React.FC = () => {
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#5D6C66]">Measurement eligibility</dt>
-                    <dd className="font-mono text-[#9A6F22]">
+                    <dd
+                      className={`font-mono text-right ${
+                        selectedFile.measurementEligible ? 'text-[#2B5A4C]' : 'text-[#B4442E]'
+                      }`}
+                    >
                       {selectedFile.measurementEligible
-                        ? 'Awaiting calibrated optical QC'
-                        : 'Not eligible (unparsed/non-image)'}
+                        ? 'Eligible (verified mask & scale)'
+                        : selectedFile.status === 'Preview ready'
+                          ? 'Not eligible (preview only)'
+                          : 'Not eligible'}
                     </dd>
                   </div>
                 </dl>
+                {selectedFile.measurementIneligibilityReasons.length > 0 && (
+                  <ul className="text-[11px] text-[#8A6118] bg-[#D5AD67]/14 border border-[#D5AD67]/40 rounded-[7px] p-2.5 space-y-1 list-disc pl-5 font-editorial">
+                    {selectedFile.measurementIneligibilityReasons.map((reason, idx) => (
+                      <li key={idx}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
                 {selectedFile.parseMessage && (
                   <p className="text-[12px] text-[#4E5E57] font-editorial pt-1 border-t border-[#D9D5CA]">
                     {selectedFile.parseMessage}

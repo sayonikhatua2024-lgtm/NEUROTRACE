@@ -41,6 +41,7 @@ export const INITIAL_EXPERIMENT_PLAN: ExperimentPlan = {
   researchGroup: 'Neurobiology Assay Reliability Lab (Placeholder)',
   status: 'Design in progress',
   biologicalReplicates: 4,
+  minBiologicalReplicates: 3,
   technicalReplicatesPerBio: 2,
   treatTechAsIndependent: false,
 };

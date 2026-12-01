@@ -195,7 +195,10 @@ export function generateRandomisedPlatePreview(
   return result;
 }
 
-export function calculateConcentrationSeries(config: ConcentrationSeriesConfig): {
+export function calculateConcentrationSeries(
+  config: ConcentrationSeriesConfig,
+  minBiologicalReplicates = 3
+): {
   levels: ConcentrationLevel[];
   warnings: string[];
   totalPlannedWells: number;
@@ -205,6 +208,7 @@ export function calculateConcentrationSeries(config: ConcentrationSeriesConfig):
   const safeFactor = config.dilutionFactor > 1 ? config.dilutionFactor : 2;
   const safeStart = config.startConcentration > 0 ? config.startConcentration : 10;
   const safeReps = Math.max(1, Math.min(12, Math.floor(config.replicatesPerLevel)));
+  const safeMinBio = Math.max(1, Math.floor(minBiologicalReplicates));
 
   if (config.dilutionFactor <= 1) {
     warnings.push('Dilution factor must exceed 1.0× to produce a decreasing concentration gradient.');
@@ -214,9 +218,9 @@ export function calculateConcentrationSeries(config: ConcentrationSeriesConfig):
       `Only ${safeLevels} planned levels: a robust 4-parameter logistic (4PL) potency curve typically requires ≥ 6–8 spaced concentrations spanning baseline to maximal effect.`
     );
   }
-  if (safeReps < 3) {
+  if (safeReps < safeMinBio) {
     warnings.push(
-      `Planned replication (${safeReps} per level) is below typical minimum biological replication (n ≥ 3 independent organoids per arm).`
+      `Planned replication (${safeReps} per level) is below the configured protocol minimum (n ≥ ${safeMinBio} independent biological units per arm).`
     );
   }
 

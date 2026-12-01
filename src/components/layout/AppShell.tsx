@@ -65,6 +65,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setDemoMode,
     workspaceId,
     setWorkspaceId,
+    experimentPlan,
+    localLineages,
     stagedFiles,
     ecarfaDimensions,
     glossaryOpen,
@@ -215,8 +217,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="flex-1 lg:pl-[248px] min-w-0 flex flex-col min-h-screen">
         {/* Persistent Top Header */}
         <header className="sticky top-0 z-20 bg-[#FAF8F4]/95 backdrop-blur-sm border-b border-[#D9D5CA]">
-          {/* Mandatory persistent Synthetic Demo Data Banner when demo mode is ON */}
-          {demoMode && (
+          {/* Mandatory persistent Workspace Provenance Banner */}
+          {demoMode ? (
             <div
               role="status"
               className="bg-[#172923] text-[#F3F0E7] px-4 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono border-b border-[#2A463C]"
@@ -225,7 +227,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 SYNTHETIC DEMO DATA — NOT EXPERIMENTAL RESULTS
               </span>
               <span className="text-[#B6C6BF]">
-                Source reference: Schröter et al. (2024) · Local imported files: {stagedFiles.length}
+                Source reference: Schröter et al. (2024) · Local files isolated: {stagedFiles.length}
+              </span>
+            </div>
+          ) : (
+            <div
+              role="status"
+              className="bg-[#EAE6DC] text-[#172923] px-4 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono border-b border-[#D9D5CA]"
+            >
+              <span className="text-[#284E42] font-semibold tracking-wide">
+                LOCAL RESEARCH WORKSPACE — ISOLATED FROM SYNTHETIC DEMO DATA
+              </span>
+              <span className="text-[#4E5E57]">
+                Plan: {experimentPlan.id} · Staged files: {stagedFiles.length} · Hydrated lineages: {localLineages.length}
               </span>
             </div>
           )}
@@ -260,21 +274,29 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {/* Right: Workspace, Demo toggle, Notifications, Help, Profile */}
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
               <div className="hidden xl:flex items-center gap-2 text-[12px]">
-                <label htmlFor="header-workspace-select" className="sr-only">
-                  Active workspace
-                </label>
-                <select
-                  id="header-workspace-select"
-                  value={workspaceId}
-                  onChange={(e) => setWorkspaceId(e.target.value)}
-                  className="bg-[#F3F0E7] border border-[#D9D5CA] rounded-[6px] px-2.5 py-1 text-[12px] text-[#172923] font-medium max-w-[210px] truncate"
-                >
-                  {DEMO_WORKSPACES.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name}
-                    </option>
-                  ))}
-                </select>
+                {demoMode ? (
+                  <>
+                    <label htmlFor="header-workspace-select" className="sr-only">
+                      Active synthetic workspace
+                    </label>
+                    <select
+                      id="header-workspace-select"
+                      value={workspaceId}
+                      onChange={(e) => setWorkspaceId(e.target.value)}
+                      className="bg-[#F3F0E7] border border-[#D9D5CA] rounded-[6px] px-2.5 py-1 text-[12px] text-[#172923] font-medium max-w-[210px] truncate"
+                    >
+                      {DEMO_WORKSPACES.map((ws) => (
+                        <option key={ws.id} value={ws.id}>
+                          {ws.name}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <span className="bg-[#F3F0E7] border border-[#D9D5CA] rounded-[6px] px-2.5 py-1 text-[12px] text-[#172923] font-medium max-w-[220px] truncate">
+                    {experimentPlan.id}: {experimentPlan.name || 'Local Research'}
+                  </span>
+                )}
                 <span className="text-[#B8B3A6]" aria-hidden="true">
                   ·
                 </span>

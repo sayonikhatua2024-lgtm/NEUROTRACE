@@ -41,6 +41,7 @@ export const EvidenceNavigatorScreen: React.FC = () => {
     setDemoMode,
     selectedEvidenceNodeId,
     setSelectedEvidenceNodeId,
+    localEvidenceGraph,
     navigateTo,
   } = useNeurotrace();
 
@@ -49,34 +50,34 @@ export const EvidenceNavigatorScreen: React.FC = () => {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [traceMode, setTraceMode] = useState<'both' | 'upstream' | 'downstream'>('both');
 
+  const sourceNodes = demoMode ? SYNTHETIC_EVIDENCE_NODES : localEvidenceGraph.nodes;
+  const sourceEdges = demoMode ? SYNTHETIC_EVIDENCE_EDGES : localEvidenceGraph.edges;
+
   const visibleNodes = useMemo(
-    () =>
-      demoMode
-        ? filterEvidenceNodes(SYNTHETIC_EVIDENCE_NODES, { searchQuery, hiddenCategories })
-        : [],
-    [demoMode, searchQuery, hiddenCategories]
+    () => filterEvidenceNodes(sourceNodes, { searchQuery, hiddenCategories }),
+    [sourceNodes, searchQuery, hiddenCategories]
   );
 
   const visibleNodeIdSet = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
 
   const activeNode = useMemo(() => {
-    if (!demoMode) return null;
+    if (sourceNodes.length === 0) return null;
     return (
-      SYNTHETIC_EVIDENCE_NODES.find((n) => n.id === selectedEvidenceNodeId) ??
+      sourceNodes.find((n) => n.id === selectedEvidenceNodeId) ??
       visibleNodes[0] ??
-      SYNTHETIC_EVIDENCE_NODES[0]
+      sourceNodes[0]
     );
-  }, [demoMode, selectedEvidenceNodeId, visibleNodes]);
+  }, [sourceNodes, selectedEvidenceNodeId, visibleNodes]);
 
   const focusId = hoveredNodeId ?? activeNode?.id ?? null;
 
   const upstreamIds = useMemo(
-    () => (focusId ? getUpstreamNodeIds(focusId, SYNTHETIC_EVIDENCE_EDGES) : new Set<string>()),
-    [focusId]
+    () => (focusId ? getUpstreamNodeIds(focusId, sourceEdges) : new Set<string>()),
+    [focusId, sourceEdges]
   );
   const downstreamIds = useMemo(
-    () => (focusId ? getDownstreamNodeIds(focusId, SYNTHETIC_EVIDENCE_EDGES) : new Set<string>()),
-    [focusId]
+    () => (focusId ? getDownstreamNodeIds(focusId, sourceEdges) : new Set<string>()),
+    [focusId, sourceEdges]
   );
 
   const isHighlightedNode = (id: string) => {
@@ -100,7 +101,7 @@ export const EvidenceNavigatorScreen: React.FC = () => {
     setSearchQuery('');
     setHiddenCategories(new Set());
     setTraceMode('both');
-    setSelectedEvidenceNodeId('N-ACQ');
+    setSelectedEvidenceNodeId(sourceNodes[0]?.id ?? null);
   };
 
   return (
@@ -109,18 +110,18 @@ export const EvidenceNavigatorScreen: React.FC = () => {
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#D9D5CA]">
         <div>
           <div className="font-mono text-[11px] text-[#356657] mb-1.5">
-            09 · EVIDENCE NAVIGATOR · PROVENANCE & DEPENDENCY GRAPH
+            09 · EVIDENCE NAVIGATOR · PROVENANCE &amp; DEPENDENCY GRAPH
           </div>
           <h1 className="font-serif text-[34px] sm:text-[40px] leading-tight text-[#172923]">
             Follow every result back to its evidence.
           </h1>
           <p className="font-editorial text-[14px] text-[#4E5E57] mt-2 max-w-2xl leading-relaxed">
             Trace upstream experimental design, microscopy acquisitions, lineage identity, and
-            downstream reliability gates across a connected provenance graph.
+            downstream reliability gates across a connected, non-causal provenance graph.
           </p>
         </div>
 
-        {demoMode && (
+        {sourceNodes.length > 0 && (
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#5D6C66] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -128,7 +129,9 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ID (e.g. DEMO-IMG-004)"
+                placeholder={
+                  demoMode ? 'Search ID (e.g. DEMO-IMG-004)' : 'Search local provenance nodes'
+                }
                 aria-label="Search evidence graph by identifier"
                 className="pl-8 pr-3 py-1.5 rounded-[7px] border border-[#D9D5CA] bg-[#FAF8F4] font-mono text-[12px] text-[#172923] w-[258px]"
               />
@@ -145,7 +148,7 @@ export const EvidenceNavigatorScreen: React.FC = () => {
         )}
       </section>
 
-      {!demoMode ? (
+      {sourceNodes.length === 0 ? (
         <section className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-10 text-center space-y-4">
           <div className="max-w-2xl mx-auto py-4">
             <svg viewBox="0 0 600 72" className="w-full h-auto opacity-60" aria-hidden="true">
@@ -179,9 +182,9 @@ export const EvidenceNavigatorScreen: React.FC = () => {
             Empty Provenance Graph — No Fabricated Lineage
           </h2>
           <p className="text-[14px] text-[#4E5E57] max-w-xl mx-auto font-editorial leading-relaxed">
-            Evidence Navigator never invents provenance links when local experimental data are
-            absent. Import a manifest in Trust Gate or switch on Synthetic Demo Workspace to
-            explore the synthetic dependency graph.
+            Evidence Navigator constructs nodes strictly from actual imported observations, staged
+            files, or configured local Assay Sentinel metadata. Import a manifest in Trust Gate or
+            switch on Synthetic Demo Workspace to explore the synthetic dependency graph.
           </p>
           <div className="flex justify-center gap-3 pt-2">
             <button
@@ -253,8 +256,14 @@ export const EvidenceNavigatorScreen: React.FC = () => {
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <section className="xl:col-span-8 bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <span className="font-mono text-[11px] text-[#9A6F22]">
-                  ALL GRAPH NODES ARE SYNTHETIC DEMONSTRATION RECORDS
+                <span
+                  className={`font-mono text-[11px] font-medium ${
+                    demoMode ? 'text-[#9A6F22]' : 'text-[#2B5A4C]'
+                  }`}
+                >
+                  {demoMode
+                    ? 'ALL GRAPH NODES ARE SYNTHETIC DEMONSTRATION RECORDS'
+                    : `LOCAL WORKSPACE PROVENANCE GRAPH (${sourceNodes.length} NODES · NON-CAUSAL)`}
                 </span>
                 <span className="font-mono text-[11px] text-[#5D6C66]">
                   Click node to inspect · Hover to illuminate chain
@@ -266,7 +275,7 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                   viewBox="0 0 1235 315"
                   className="w-full h-auto block"
                   role="img"
-                  aria-label="Interactive evidence provenance graph from experimental design to research conclusion"
+                  aria-label="Interactive evidence provenance graph from experimental design to qualified evidence state"
                 >
                   <defs>
                     <marker
@@ -294,12 +303,12 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                   </defs>
 
                   {/* Edges */}
-                  {SYNTHETIC_EVIDENCE_EDGES.map((edge, idx) => {
+                  {sourceEdges.map((edge, idx) => {
                     if (!visibleNodeIdSet.has(edge.from) || !visibleNodeIdSet.has(edge.to)) {
                       return null;
                     }
-                    const fromNode = SYNTHETIC_EVIDENCE_NODES.find((n) => n.id === edge.from);
-                    const toNode = SYNTHETIC_EVIDENCE_NODES.find((n) => n.id === edge.to);
+                    const fromNode = sourceNodes.find((n) => n.id === edge.from);
+                    const toNode = sourceNodes.find((n) => n.id === edge.to);
                     if (!fromNode || !toNode) return null;
 
                     const edgeActive =
@@ -377,7 +386,9 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                           fill={isSelected ? '#B6C6BF' : '#5D6C66'}
                           className="font-mono"
                         >
-                          {node.identifier}
+                          {node.identifier.length > 18
+                            ? `${node.identifier.slice(0, 17)}…`
+                            : node.identifier}
                         </text>
                       </g>
                     );
@@ -400,6 +411,15 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                     <h2 className="font-serif text-[23px] text-[#172923] leading-snug">
                       {activeNode.label}
                     </h2>
+                    <div
+                      className={`font-mono text-[10px] ${
+                        activeNode.isSynthetic ? 'text-[#9A6F22]' : 'text-[#2B5A4C]'
+                      }`}
+                    >
+                      {activeNode.isSynthetic
+                        ? 'SYNTHETIC DEMONSTRATION NODE'
+                        : 'LOCAL IMPORTED / METADATA NODE'}
+                    </div>
                   </div>
 
                   <div className="space-y-3 text-[12.5px]">
@@ -430,13 +450,13 @@ export const EvidenceNavigatorScreen: React.FC = () => {
                       <div className="p-2.5 rounded-[7px] bg-[#F3F0E7] border border-[#D9D5CA]">
                         <div className="text-[#5D6C66]">Upstream nodes</div>
                         <div className="text-[16px] font-semibold text-[#172923] mt-0.5">
-                          {getUpstreamNodeIds(activeNode.id, SYNTHETIC_EVIDENCE_EDGES).size}
+                          {getUpstreamNodeIds(activeNode.id, sourceEdges).size}
                         </div>
                       </div>
                       <div className="p-2.5 rounded-[7px] bg-[#F3F0E7] border border-[#D9D5CA]">
                         <div className="text-[#5D6C66]">Downstream nodes</div>
                         <div className="text-[16px] font-semibold text-[#172923] mt-0.5">
-                          {getDownstreamNodeIds(activeNode.id, SYNTHETIC_EVIDENCE_EDGES).size}
+                          {getDownstreamNodeIds(activeNode.id, sourceEdges).size}
                         </div>
                       </div>
                     </div>

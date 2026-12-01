@@ -14,7 +14,7 @@ export const DualZoneVisionScreen: React.FC = () => {
   const {
     demoMode,
     setDemoMode,
-    allDemoObservations,
+    allActiveObservations,
     selectedObservationId,
     setSelectedObservationId,
     visionLayers,
@@ -36,13 +36,13 @@ export const DualZoneVisionScreen: React.FC = () => {
   const [splitPercent, setSplitPercent] = useState<number>(54);
 
   const activeObs = useMemo(() => {
-    if (!demoMode) return null;
+    if (allActiveObservations.length === 0) return null;
     return (
-      allDemoObservations.find((o) => o.img_id === selectedObservationId) ??
-      allDemoObservations[0] ??
+      allActiveObservations.find((o) => o.img_id === selectedObservationId) ??
+      allActiveObservations[0] ??
       null
     );
-  }, [demoMode, allDemoObservations, selectedObservationId]);
+  }, [allActiveObservations, selectedObservationId]);
 
   const segDim = ecarfaDimensions.find((d) => d.id === 'D02');
 
@@ -66,15 +66,23 @@ export const DualZoneVisionScreen: React.FC = () => {
     });
   };
 
-  const derivedThresholdRatio = activeObs
-    ? Math.min(
-        0.78,
-        Math.max(
-          0.08,
-          activeObs.darkCoreCandidateRatio * (0.72 + ((visionThreshold - 20) / 65) * 0.56)
+  const isRealLocalObs = Boolean(activeObs && !activeObs.isSynthetic);
+
+  const derivedThresholdRatio =
+    activeObs && activeObs.isSynthetic && activeObs.darkCoreCandidateRatio !== null
+      ? Math.min(
+          0.78,
+          Math.max(
+            0.08,
+            activeObs.darkCoreCandidateRatio * (0.72 + ((visionThreshold - 20) / 65) * 0.56)
+          )
         )
-      )
-    : 0;
+      : null;
+
+  const sortedObservations = useMemo(() => {
+    const rank = (f: string) => (f === 'Critical' ? 0 : f === 'Caution' ? 1 : 2);
+    return [...allActiveObservations].sort((a, b) => rank(a.qcFlag) - rank(b.qcFlag));
+  }, [allActiveObservations]);
 
   return (
     <div className="space-y-7">
@@ -88,8 +96,8 @@ export const DualZoneVisionScreen: React.FC = () => {
             See the structure. Separate the evidence.
           </h1>
           <p className="font-editorial text-[14px] text-[#4E5E57] mt-2 max-w-2xl leading-relaxed">
-            Inspect the outer organoid boundary and internal dark-core candidate as separate visual
-            regions. Display preview controls never alter calibrated measurements.
+            Inspect brightfield microscopy observations with strict separation between visual
+            preview controls and verified mask-derived measurements.
           </p>
         </div>
 
@@ -99,15 +107,16 @@ export const DualZoneVisionScreen: React.FC = () => {
         </div>
       </section>
 
-      {!demoMode ? (
+      {!activeObs ? (
         <section className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-10 text-center space-y-4">
           <h2 className="font-serif text-[26px] text-[#172923]">
-            No local brightfield observations loaded
+            No local brightfield observations or images staged
           </h2>
           <p className="text-[14px] text-[#4E5E57] max-w-xl mx-auto font-editorial leading-relaxed">
             Segmentation reliability is currently <span className="font-mono">NOT ASSESSED</span>.
-            Stage local microscopy images in Trust Gate or switch on the Synthetic Demo Workspace to
-            explore the Dual-Zone Vision layer workstation.
+            Stage local JPEG/PNG images or a Schröter-format CSV manifest in Trust Gate to inspect
+            real previews here, or switch on the Synthetic Demo Workspace to explore illustrative
+            dual-zone layer controls.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <button
@@ -133,19 +142,20 @@ export const DualZoneVisionScreen: React.FC = () => {
             <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] overflow-hidden">
               <div className="px-4 py-3 border-b border-[#D9D5CA] flex items-baseline justify-between">
                 <h2 className="font-serif text-[18px] text-[#172923]">Observations</h2>
-                <span className="font-mono text-[10px] text-[#9A6F22]">Synthetic</span>
+                <span
+                  className={`font-mono text-[10px] ${
+                    demoMode ? 'text-[#9A6F22]' : 'text-[#356657]'
+                  }`}
+                >
+                  {demoMode ? 'Synthetic' : `${sortedObservations.length} local`}
+                </span>
               </div>
               <div className="max-h-[290px] overflow-y-auto divide-y divide-[#D9D5CA]">
-                {[...allDemoObservations]
-                  .sort((a, b) => {
-                    const rank = (f: string) => (f === 'Critical' ? 0 : f === 'Caution' ? 1 : 2);
-                    return rank(a.qcFlag) - rank(b.qcFlag);
-                  })
-                  .map((obs) => {
-                  const isSel = obs.img_id === activeObs?.img_id;
+                {sortedObservations.map((obs) => {
+                  const isSel = obs.img_id === activeObs.img_id;
                   return (
                     <button
-                      key={obs.img_id}
+                      key={`${obs.org_id}-${obs.img_id}`}
                       type="button"
                       onClick={() => setSelectedObservationId(obs.img_id)}
                       className={`w-full px-4 py-2.5 text-left transition-colors ${
@@ -153,14 +163,17 @@ export const DualZoneVisionScreen: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[12px] font-semibold text-[#172923]">
+                        <span className="font-mono text-[12px] font-semibold text-[#172923] truncate">
                           {obs.img_id}
                         </span>
-                        <span className="font-mono text-[11px] text-[#5D6C66]">Day {obs.day}</span>
+                        <span className="font-mono text-[11px] text-[#5D6C66] shrink-0">
+                          {obs.day !== null ? `Day ${obs.day}` : 'Unsched.'}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px]">
-                        <span className="font-mono text-[#4E5E57]">
-                          {obs.org_id} · {obs.clone}
+                        <span className="font-mono text-[#4E5E57] truncate">
+                          {obs.org_id}
+                          {!obs.isSynthetic && obs.previewUrl ? ' · Preview' : ''}
                         </span>
                         <QcSeverityText severity={obs.qcFlag} />
                       </div>
@@ -170,54 +183,92 @@ export const DualZoneVisionScreen: React.FC = () => {
               </div>
             </div>
 
-            {activeObs && (
-              <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-3 text-[12px]">
-                <h3 className="font-serif text-[17px] text-[#172923] border-b border-[#D9D5CA] pb-2">
-                  Observation Metadata
-                </h3>
-                <dl className="space-y-1.5">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Image ID</dt>
-                    <dd className="font-mono text-[#172923]">{activeObs.img_id}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Lineage</dt>
-                    <dd className="font-mono text-[#172923]">{activeObs.org_id}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Clone / Day</dt>
-                    <dd className="font-mono text-[#172923]">
-                      {activeObs.clone} · Day {activeObs.day}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Laboratory</dt>
-                    <dd className="font-mono text-[#172923] text-right">{activeObs.lab}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Pixel scale</dt>
+            <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-3 text-[12px]">
+              <h3 className="font-serif text-[17px] text-[#172923] border-b border-[#D9D5CA] pb-2">
+                Observation Metadata
+              </h3>
+              <dl className="space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Image ID</dt>
+                  <dd className="font-mono text-[#172923] truncate max-w-[155px]">
+                    {activeObs.img_id}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Lineage</dt>
+                  <dd className="font-mono text-[#172923] truncate max-w-[155px]">
+                    {activeObs.org_id}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Clone / Day</dt>
+                  <dd className="font-mono text-[#172923] text-right">
+                    {activeObs.clone} · {activeObs.day !== null ? `Day ${activeObs.day}` : 'Unspecified'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Source / Lab</dt>
+                  <dd className="font-mono text-[#172923] text-right">{activeObs.lab}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Source-reported area</dt>
+                  <dd className="font-mono text-[#172923] text-right">
+                    {activeObs.sourceReportedAreaUm2 !== null
+                      ? `${activeObs.sourceReportedAreaUm2.toLocaleString()} µm²`
+                      : activeObs.sourceReportedAreaPx2 !== undefined &&
+                          activeObs.sourceReportedAreaPx2 !== null
+                        ? `${activeObs.sourceReportedAreaPx2.toLocaleString()} px²`
+                        : 'Not reported'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Pixel scale</dt>
+                  <dd
+                    className={`font-mono text-right ${
+                      activeObs.pixelScaleUmPerPx &&
+                      activeObs.scaleCalibrationStatus !== 'Inferred from manifest (unverified)'
+                        ? 'text-[#172923]'
+                        : 'text-[#B4442E]'
+                    }`}
+                  >
+                    {activeObs.pixelScaleUmPerPx
+                      ? `${activeObs.pixelScaleUmPerPx} µm/px${
+                          activeObs.scaleCalibrationStatus === 'Inferred from manifest (unverified)'
+                            ? ' (unverified)'
+                            : ''
+                        }`
+                      : 'Unverified'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[#5D6C66]">Mask ref</dt>
+                  <dd className="font-mono text-[#4E5E57] truncate max-w-[140px]">
+                    {activeObs.maskRef ?? 'None matched'}
+                  </dd>
+                </div>
+                {isRealLocalObs && (
+                  <div className="flex justify-between gap-2 pt-1 border-t border-[#D9D5CA]/70">
+                    <dt className="text-[#5D6C66]">Measurement eligible</dt>
                     <dd
-                      className={`font-mono ${
-                        activeObs.pixelScaleUmPerPx ? 'text-[#172923]' : 'text-[#B4442E]'
+                      className={`font-mono font-medium ${
+                        activeObs.measurementEligible ? 'text-[#2B5A4C]' : 'text-[#B4442E]'
                       }`}
                     >
-                      {activeObs.pixelScaleUmPerPx
-                        ? `${activeObs.pixelScaleUmPerPx} µm/px`
-                        : 'Unverified'}
+                      {activeObs.measurementEligible ? 'Eligible' : 'Not eligible'}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[#5D6C66]">Mask ref</dt>
-                    <dd className="font-mono text-[#4E5E57] truncate max-w-[140px]">
-                      {activeObs.maskRef}
-                    </dd>
-                  </div>
-                </dl>
+                )}
+              </dl>
+              {activeObs.org_id !== 'UNLINKED-LOCAL-FILE' && (
                 <div className="pt-2 border-t border-[#D9D5CA] flex flex-col gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
-                      openObservationInScreen(activeObs.img_id, 'organoid-passport', 'dual-zone-vision')
+                      openObservationInScreen(
+                        activeObs.img_id,
+                        'organoid-passport',
+                        'dual-zone-vision'
+                      )
                     }
                     className="inline-flex items-center justify-between text-[12px] text-[#356657] hover:underline font-medium"
                   >
@@ -235,8 +286,8 @@ export const DualZoneVisionScreen: React.FC = () => {
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </aside>
 
           {/* Centre Column (6 cols): Large Microscopy Canvas + Viewport Toolbar */}
@@ -247,7 +298,9 @@ export const DualZoneVisionScreen: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setVisionZoom((z) => Math.min(2.2, Number((z + 0.2).toFixed(2))))}
+                    onClick={() =>
+                      setVisionZoom((z) => Math.min(2.2, Number((z + 0.2).toFixed(2))))
+                    }
                     aria-label="Zoom in"
                     className="p-2 rounded-[6px] border border-[#D9D5CA] bg-[#F3F0E7] hover:border-[#356657] text-[#172923]"
                   >
@@ -255,7 +308,9 @@ export const DualZoneVisionScreen: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setVisionZoom((z) => Math.max(0.7, Number((z - 0.2).toFixed(2))))}
+                    onClick={() =>
+                      setVisionZoom((z) => Math.max(0.7, Number((z - 0.2).toFixed(2))))
+                    }
                     aria-label="Zoom out"
                     className="p-2 rounded-[6px] border border-[#D9D5CA] bg-[#F3F0E7] hover:border-[#356657] text-[#172923]"
                   >
@@ -285,19 +340,21 @@ export const DualZoneVisionScreen: React.FC = () => {
                     type="checkbox"
                     checked={compareSplitEnabled}
                     onChange={(e) => setCompareSplitEnabled(e.target.checked)}
+                    disabled={isRealLocalObs && !activeObs.previewUrl}
                     className="accent-[#356657]"
                   />
-                  <span>Before / after split</span>
+                  <span>{isRealLocalObs ? 'Enhanced / original split' : 'Before / after split'}</span>
                 </label>
               </div>
 
-              {activeObs && (
+              {/* Viewport Content: Real Local Preview vs Unsupported TIFF/Missing vs Synthetic Demo Canvas */}
+              {activeObs.isSynthetic ? (
                 <BrightfieldOrganoidCanvas
-                  seed={activeObs.outerSeed}
-                  coreOffsetX={activeObs.coreOffsetX}
-                  coreOffsetY={activeObs.coreOffsetY}
-                  coreRadiusFactor={activeObs.coreRadiusFactor}
-                  day={activeObs.day}
+                  seed={activeObs.outerSeed ?? 17}
+                  coreOffsetX={activeObs.coreOffsetX ?? 0}
+                  coreOffsetY={activeObs.coreOffsetY ?? 0}
+                  coreRadiusFactor={activeObs.coreRadiusFactor ?? 0.42}
+                  day={activeObs.day ?? 0}
                   imgId={activeObs.img_id}
                   showOriginal={visionLayers.original}
                   showOuterBoundary={visionLayers.outerBoundary}
@@ -314,12 +371,115 @@ export const DualZoneVisionScreen: React.FC = () => {
                   areaUm2={activeObs.maskDerivedAreaUm2}
                   pixelScaleUmPerPx={activeObs.pixelScaleUmPerPx}
                 />
+              ) : activeObs.previewUrl ? (
+                <div
+                  data-testid="local-image-viewport"
+                  className="relative rounded-[10px] border border-[#243B33] bg-[#14231E] overflow-hidden"
+                >
+                  <div className="px-3.5 py-2 bg-[#172923] border-b border-[#263F37] flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+                    <span className="text-[#8CB6A4] font-medium">
+                      LOCAL STAGED IMAGE PREVIEW · NO SYNTHETIC CONTOURS
+                    </span>
+                    <span className="text-[#D5AD67]">
+                      Preview only — not measurement eligible
+                    </span>
+                  </div>
+                  <div className="relative h-[360px] flex items-center justify-center overflow-hidden bg-[#101D19]">
+                    {visionLayers.original ? (
+                      <>
+                        {/* Enhanced preview layer */}
+                        <img
+                          src={activeObs.previewUrl}
+                          alt={`Local staged brightfield preview for ${activeObs.img_id}`}
+                          referrerPolicy="no-referrer"
+                          className="max-h-full max-w-full object-contain transition-transform duration-150"
+                          style={{
+                            transform: `scale(${visionZoom})`,
+                            filter: `contrast(${visionContrast}%) brightness(${visionBrightness}%)`,
+                          }}
+                        />
+                        {/* Optional split comparison against unadjusted original image */}
+                        {compareSplitEnabled && (
+                          <div
+                            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                            style={{
+                              clipPath: `inset(0 0 0 ${splitPercent}%)`,
+                            }}
+                          >
+                            <img
+                              src={activeObs.previewUrl}
+                              alt=""
+                              aria-hidden="true"
+                              referrerPolicy="no-referrer"
+                              className="max-h-full max-w-full object-contain"
+                              style={{ transform: `scale(${visionZoom})` }}
+                            />
+                            <div
+                              className="absolute top-0 bottom-0 w-px bg-[#D5AD67]"
+                              style={{ left: `${splitPercent}%` }}
+                            />
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-[12px] font-mono text-[#9AB0A6]">
+                        Original image layer hidden by viewport toggle.
+                      </div>
+                    )}
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono text-[#C7D6CF] bg-[#172923]/80 px-2.5 py-1 rounded-[5px]">
+                      <span>{activeObs.stagedFileName ?? activeObs.img_id}</span>
+                      <span>
+                        Contrast {visionContrast}% · Brightness {visionBrightness}% (display-only)
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : activeObs.stagedFileCategory === 'tiff-image' ? (
+                <div
+                  data-testid="tiff-unsupported-viewport"
+                  className="rounded-[10px] border border-[#D55C43]/40 bg-[#172923] text-[#F3F0E7] p-8 min-h-[340px] flex flex-col items-center justify-center text-center space-y-3"
+                >
+                  <div className="font-mono text-[11px] text-[#E7C682] uppercase tracking-wider">
+                    TIFF DECODER UNSUPPORTED IN BROWSER
+                  </div>
+                  <h3 className="font-serif text-[24px] text-[#FAF8F4]">
+                    {activeObs.stagedFileName ?? activeObs.img_id}
+                  </h3>
+                  <p className="text-[13px] text-[#C2D1CA] max-w-md font-editorial leading-relaxed">
+                    NEUROTRACE preserves this TIFF file in local inventory without substituting a
+                    synthetic illustration. Native TIFF decoding is explicitly marked unsupported
+                    until a real browser/backend decoder is integrated.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  data-testid="missing-local-image-viewport"
+                  className="rounded-[10px] border border-dashed border-[#B8B2A4] bg-[#F3F0E7]/70 p-8 min-h-[340px] flex flex-col items-center justify-center text-center space-y-3"
+                >
+                  <div className="font-mono text-[11px] text-[#9A6F22] uppercase tracking-wider">
+                    MANIFEST ROW WITHOUT STAGED IMAGE FILE
+                  </div>
+                  <h3 className="font-serif text-[23px] text-[#172923]">{activeObs.img_id}</h3>
+                  <p className="text-[13px] text-[#4E5E57] max-w-md font-editorial leading-relaxed">
+                    This observation was hydrated from your CSV manifest (
+                    <span className="font-mono">{activeObs.org_id}</span>), but no matching JPEG or
+                    PNG image file is currently staged. Synthetic organoid illustrations are never
+                    substituted for real imported observations.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('trust-gate')}
+                    className="px-3.5 py-1.5 rounded-[7px] bg-[#356657] text-[#FAF8F4] text-[12px] font-medium hover:bg-[#284E42]"
+                  >
+                    Stage matching image in Trust Gate
+                  </button>
+                </div>
               )}
 
-              {compareSplitEnabled && (
+              {compareSplitEnabled && (!isRealLocalObs || Boolean(activeObs.previewUrl)) && (
                 <div className="flex items-center gap-3 pt-1">
                   <span className="font-mono text-[11px] text-[#4E5E57] whitespace-nowrap">
-                    Overlay split ({splitPercent}%)
+                    {isRealLocalObs ? `Adjusted split (${splitPercent}%)` : `Overlay split (${splitPercent}%)`}
                   </span>
                   <input
                     type="range"
@@ -331,7 +491,7 @@ export const DualZoneVisionScreen: React.FC = () => {
                     className="flex-1 accent-[#356657]"
                   />
                   <span className="font-mono text-[11px] text-[#5D6C66] whitespace-nowrap">
-                    Raw image right
+                    Unadjusted right
                   </span>
                 </div>
               )}
@@ -364,29 +524,38 @@ export const DualZoneVisionScreen: React.FC = () => {
           <aside className="xl:col-span-3 space-y-5">
             {/* 6 Independent Layer Controls */}
             <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-3">
-              <h2 className="font-serif text-[18px] text-[#172923] border-b border-[#D9D5CA] pb-2">
-                Overlay Layers
-              </h2>
+              <div className="border-b border-[#D9D5CA] pb-2">
+                <h2 className="font-serif text-[18px] text-[#172923]">Overlay Layers</h2>
+                {isRealLocalObs && (
+                  <p className="text-[11px] text-[#9A6F22] font-editorial mt-0.5">
+                    Segmentation &amp; scale overlays are disabled on real local images because no
+                    decoded binary mask or verified calibration exists.
+                  </p>
+                )}
+              </div>
               <div className="space-y-2 text-[12px]">
                 {(
                   [
-                    ['original', '1. Original brightfield layer'],
-                    ['outerBoundary', '2. Outer organoid boundary'],
-                    ['darkCoreCandidate', '3. Dark-core candidate'],
-                    ['annotations', '4. Measurement annotations'],
-                    ['scaleBar', '5. Scale-bar calibration'],
-                    ['inspectionNotes', '6. Inspection callout notes'],
+                    ['original', '1. Original brightfield layer', false],
+                    ['outerBoundary', '2. Outer organoid boundary', isRealLocalObs],
+                    ['darkCoreCandidate', '3. Dark-core candidate', isRealLocalObs],
+                    ['annotations', '4. Measurement annotations', isRealLocalObs],
+                    ['scaleBar', '5. Scale-bar calibration', isRealLocalObs],
+                    ['inspectionNotes', '6. Inspection callout notes', isRealLocalObs],
                   ] as const
-                ).map(([key, label]) => (
+                ).map(([key, label, disabled]) => (
                   <label
                     key={key}
-                    className="flex items-center justify-between gap-2 py-1 cursor-pointer"
+                    className={`flex items-center justify-between gap-2 py-1 ${
+                      disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                    }`}
                   >
                     <span className="text-[#172923]">{label}</span>
                     <input
                       type="checkbox"
-                      checked={visionLayers[key]}
-                      onChange={() => toggleLayer(key)}
+                      checked={disabled ? false : visionLayers[key]}
+                      disabled={disabled}
+                      onChange={() => !disabled && toggleLayer(key)}
                       className="accent-[#356657] w-4 h-4"
                     />
                   </label>
@@ -398,7 +567,7 @@ export const DualZoneVisionScreen: React.FC = () => {
             <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-3.5 text-[12px]">
               <div className="border-b border-[#D9D5CA] pb-2">
                 <h3 className="font-serif text-[17px] text-[#172923]">
-                  Display Preview & Threshold
+                  Display Preview &amp; Threshold
                 </h3>
                 <p className="text-[11px] text-[#5D6C66] font-editorial">
                   Contrast/brightness affect visual display only; original source stays preserved.
@@ -442,42 +611,64 @@ export const DualZoneVisionScreen: React.FC = () => {
                   <label htmlFor="vision-threshold" className="text-[#B4442E] font-medium">
                     Dark-core threshold preview
                   </label>
-                  <span>{visionThreshold}</span>
+                  <span>{isRealLocalObs ? 'Locked' : visionThreshold}</span>
                 </div>
                 <input
                   id="vision-threshold"
                   type="range"
                   min={20}
                   max={85}
+                  disabled={isRealLocalObs}
                   value={visionThreshold}
                   onChange={(e) => setVisionThreshold(Number(e.target.value))}
-                  className="w-full accent-[#D55C43]"
+                  className="w-full accent-[#D55C43] disabled:opacity-40"
                 />
-                <p className="text-[11px] text-[#5D6C66] mt-1 font-editorial">
-                  Illustrative dark-core area proportion shifts to{' '}
-                  <span className="font-mono text-[#172923]">
-                    {(derivedThresholdRatio * 100).toFixed(1)}%
-                  </span>{' '}
-                  — demonstrating optical threshold sensitivity.
-                </p>
+                {isRealLocalObs ? (
+                  <p className="text-[11px] text-[#5D6C66] mt-1 font-editorial">
+                    Disabled for real imported images: no automated dark-core segmentation model is
+                    executed in browser.
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-[#5D6C66] mt-1 font-editorial">
+                    Illustrative dark-core area proportion shifts to{' '}
+                    <span className="font-mono text-[#172923]">
+                      {derivedThresholdRatio !== null
+                        ? `${(derivedThresholdRatio * 100).toFixed(1)}%`
+                        : '—'}
+                    </span>{' '}
+                    — demonstrating optical threshold sensitivity.
+                  </p>
+                )}
               </div>
             </div>
 
             {/* Interpretation Limitations */}
-            {activeObs && (
-              <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-2 text-[12px]">
-                <h3 className="font-serif text-[17px] text-[#172923]">
-                  Interpretation Limitations
-                </h3>
-                <p className="text-[#4E5E57] font-editorial leading-relaxed">
-                  {activeObs.qcNote}
-                </p>
+            <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-4 space-y-2 text-[12px]">
+              <h3 className="font-serif text-[17px] text-[#172923]">
+                Interpretation Limitations
+              </h3>
+              <p className="text-[#4E5E57] font-editorial leading-relaxed">{activeObs.qcNote}</p>
+              {isRealLocalObs ? (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[11px] text-[#B4442E] font-mono">
+                    Measurement eligibility: NOT ELIGIBLE (preview/inventory only)
+                  </p>
+                  {activeObs.measurementIneligibilityReasons &&
+                    activeObs.measurementIneligibilityReasons.length > 0 && (
+                      <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#5D6C66] font-editorial">
+                        {activeObs.measurementIneligibilityReasons.map((r, idx) => (
+                          <li key={idx}>{r}</li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              ) : (
                 <p className="text-[11px] text-[#9A6F22] font-mono pt-1">
                   Displayed contours are synthetic demonstration geometries—not validated
                   segmentation model outputs.
                 </p>
-              </div>
-            )}
+              )}
+            </div>
           </aside>
         </div>
       )}

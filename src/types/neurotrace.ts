@@ -82,6 +82,7 @@ export interface ExperimentPlan {
   researchGroup: string;
   status: ExperimentStatus;
   biologicalReplicates: number;
+  minBiologicalReplicates: number;
   technicalReplicatesPerBio: number;
   treatTechAsIndependent: boolean;
 }
@@ -135,6 +136,9 @@ export interface StagedFile {
   parseMessage?: string;
   rowCount?: number;
   measurementEligible: boolean;
+  measurementIneligibilityReasons: string[];
+  pixelScaleUmPerPx?: number | null;
+  scaleVerified?: boolean;
   enhancementHistory: string[];
 }
 
@@ -148,16 +152,27 @@ export interface ManifestRow {
   org_size_um2: number | null;
 }
 
+export interface ManifestParseResult {
+  rows: ManifestRow[];
+  headers: string[];
+  errors: string[];
+  warnings: string[];
+  fatalError: boolean;
+}
+
 export interface ManifestReconciliation {
   hasManifest: boolean;
   manifestFilename: string | null;
   parsedRowCount: number;
   availableImageCount: number;
   matchingImageCount: number;
+  matchedMaskCount: number;
   missingImageRefs: string[];
   missingMaskRefs: string[];
   duplicateImageIds: string[];
   unsupportedFiles: string[];
+  parseErrors: string[];
+  fatalHeaderError: boolean;
   rows: ManifestRow[];
 }
 
@@ -174,31 +189,45 @@ export interface QcFinding {
   recommendedCheck: string;
 }
 
+export type ScaleCalibrationStatus =
+  | 'Verified'
+  | 'Inferred from manifest (unverified)'
+  | 'Unverified';
+
 export interface OrganoidObservation {
   img_id: string;
   org_id: string;
-  day: number;
+  day: number | null;
   clone: string;
-  lab: 'Lab A (JPEG 1024×768)' | 'Lab B (TIFF 1388×1040)';
+  lab: string;
   resolution: string;
   pixelScaleUmPerPx: number | null;
+  scaleCalibrationStatus?: ScaleCalibrationStatus;
   maskRef: string | null;
+  sourceReportedAreaPx2?: number | null;
   sourceReportedAreaUm2: number | null;
   maskDerivedAreaUm2: number | null;
-  perimeterUm: number;
-  circularity: number;
-  aspectRatio: number;
-  darkCoreCandidateRatio: number;
-  outerSeed: number;
-  coreOffsetX: number;
-  coreOffsetY: number;
-  coreRadiusFactor: number;
+  perimeterUm: number | null;
+  circularity: number | null;
+  aspectRatio: number | null;
+  darkCoreCandidateRatio: number | null;
+  outerSeed?: number;
+  coreOffsetX?: number;
+  coreOffsetY?: number;
+  coreRadiusFactor?: number;
+  previewUrl?: string;
+  stagedFileName?: string;
+  stagedFileCategory?: StagedFileCategory;
+  stagedFileStatus?: StagedFileStatus;
+  hasMatchedMask?: boolean;
+  measurementEligible?: boolean;
+  measurementIneligibilityReasons?: string[];
   qcFlag: QcSeverity;
   qcNote: string;
   acquisitionNote: string;
   trackingNote: string;
   conditionLabel?: string;
-  isSynthetic: true;
+  isSynthetic: boolean;
 }
 
 export interface OrganoidLineage {
@@ -212,7 +241,7 @@ export interface OrganoidLineage {
   duplicateWarnings: string[];
   uncertainLinks: string[];
   observations: OrganoidObservation[];
-  isSynthetic: true;
+  isSynthetic: boolean;
 }
 
 export interface DoseResponsePoint {
@@ -288,7 +317,7 @@ export interface EvidenceNode {
   provenanceDetail: string;
   limitations: string;
   targetScreen: ScreenId;
-  isSynthetic: true;
+  isSynthetic: boolean;
 }
 
 export interface EvidenceEdge {
@@ -328,4 +357,16 @@ export interface ToastItem {
   title: string;
   detail?: string;
   tone: 'neutral' | 'success' | 'caution';
+}
+
+export interface WorkspaceState {
+  experimentPlan: ExperimentPlan;
+  conditions: ExperimentalCondition[];
+  plateAssignments: Record<WellId, string>;
+  randomisationApplied: boolean;
+  randomisationInvalidatedReason: string | null;
+  concentrationConfig: ConcentrationSeriesConfig;
+  selectedLineageId: string;
+  selectedObservationId: string;
+  selectedEvidenceNodeId: string;
 }

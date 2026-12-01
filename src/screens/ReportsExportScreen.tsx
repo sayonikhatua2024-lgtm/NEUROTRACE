@@ -1,13 +1,12 @@
 import React, { useMemo } from 'react';
 import { Download, Printer, RotateCcw } from 'lucide-react';
 import { useNeurotrace } from '../context/NeurotraceContext';
-import {
-  ALL_REPORT_SECTIONS,
-  SYNTHETIC_FAILURE_CASE,
-} from '../data/syntheticDemoData';
-import { PUBLISHED_DATASET_CONTEXT } from '../data/publishedDataset';
+import { ALL_REPORT_SECTIONS } from '../data/syntheticDemoData';
 import { countAssignmentsByCondition } from '../logic/plateEngine';
-import { ECarfaStatusText } from '../components/shared/StatusLabel';
+import {
+  buildAuditableReportModel,
+  renderReportToMarkdown,
+} from '../logic/reportBuilder';
 
 export const ReportsExportScreen: React.FC = () => {
   const {
@@ -15,8 +14,13 @@ export const ReportsExportScreen: React.FC = () => {
     experimentPlan,
     conditions,
     plateAssignments,
+    randomisationApplied,
+    randomisationInvalidatedReason,
+    concentrationConfig,
     stagedFiles,
     reconciliation,
+    lineages,
+    localFailureAudit,
     ecarfaDimensions,
     selectedReportSections,
     toggleReportSection,
@@ -31,55 +35,54 @@ export const ReportsExportScreen: React.FC = () => {
     [plateAssignments, conditions]
   );
 
-  const missingDependencies = useMemo(() => {
-    const gaps: string[] = [];
-    if (stagedFiles.length === 0) {
-      gaps.push('No locally imported manifest, microscopy images, or binary masks.');
-    }
-    if (plateCounts.totalAssigned === 0) {
-      gaps.push('0 / 96 plate wells assigned in Assay Sentinel.');
-    }
-    gaps.push('Empirical pharmacological dose-response observations and control variance absent (IC50 & Z\'-factor gated).');
-    if (demoMode) {
-      gaps.push('Current workspace uses synthetic demonstration records—report must carry synthetic watermark.');
-    }
-    return gaps;
-  }, [stagedFiles.length, plateCounts.totalAssigned, demoMode]);
-
-  const hasSection = (id: (typeof ALL_REPORT_SECTIONS)[number]['id']) =>
-    selectedReportSections.includes(id);
+  // Single shared report model driving preview, print, and .md export identically
+  const reportModel = useMemo(
+    () =>
+      buildAuditableReportModel({
+        demoMode,
+        experimentPlan,
+        conditions,
+        plateAssignments,
+        randomisationApplied,
+        randomisationInvalidatedReason,
+        concentrationConfig,
+        stagedFiles,
+        reconciliation,
+        activeLineages: lineages,
+        ecarfaDimensions,
+        selectedSections: selectedReportSections,
+        localFailureAudit,
+      }),
+    [
+      demoMode,
+      experimentPlan,
+      conditions,
+      plateAssignments,
+      randomisationApplied,
+      randomisationInvalidatedReason,
+      concentrationConfig,
+      stagedFiles,
+      reconciliation,
+      lineages,
+      ecarfaDimensions,
+      selectedReportSections,
+      localFailureAudit,
+    ]
+  );
 
   const handleDownloadMarkdownReport = () => {
-    const reportId = `NT-RPT-${Date.now().toString().slice(-6)}`;
-    const timestamp = new Date().toISOString();
-    const lines: string[] = [
-      `# NEUROTRACE — The Evidence Atlas | Auditable Evidence Report`,
-      ``,
-      `- **Report ID:** ${reportId}`,
-      `- **Generated:** ${timestamp}`,
-      `- **Workspace Mode:** ${demoMode ? 'SYNTHETIC DEMO DATA — NOT EXPERIMENTAL RESULTS' : 'Local Empty-Data Workspace'}`,
-      `- **Experiment ID:** ${experimentPlan.id} (${experimentPlan.name})`,
-      `- **Plate Allocation:** ${plateCounts.totalAssigned} / 96 wells assigned across ${conditions.length} conditions`,
-      `- **Local Imported Files:** ${stagedFiles.length} (${reconciliation.parsedRowCount} parsed manifest rows)`,
-      ``,
-      `## E-CARFA Independent Dimension States (No Collapsed Single Score)`,
-      ...ecarfaDimensions.map(
-        (d) => `- **Dimension ${d.number} — ${d.name}:** ${d.status} — ${d.summary}`
-      ),
-      ``,
-      `## Missing Report Dependencies & Scientific Limitations`,
-      ...missingDependencies.map((m) => `- ${m}`),
-      ``,
-      `## Source Dataset Context`,
-      `- ${PUBLISHED_DATASET_CONTEXT.citation} (${PUBLISHED_DATASET_CONTEXT.journal})`,
-      `- Zenodo DOI: ${PUBLISHED_DATASET_CONTEXT.doi} (${PUBLISHED_DATASET_CONTEXT.url})`,
-    ];
+    const reportId = `${demoMode ? 'NT-DEMO' : 'NT-LOCAL'}-${Date.now().toString().slice(-6)}`;
+    const modelForExport = {
+      ...reportModel,
+      reportId,
+    };
+    const markdown = renderReportToMarkdown(modelForExport);
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${reportId.toLowerCase()}-${demoMode ? 'synthetic-demo' : 'local'}.md`;
+    link.download = `${reportId.toLowerCase()}.md`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -88,11 +91,11 @@ export const ReportsExportScreen: React.FC = () => {
     setLastGeneratedReportMeta({
       id: reportId,
       timestamp: new Date().toLocaleString(),
-      format: 'Markdown (.md)',
+      format: `Markdown (.md · ${reportModel.sections.length} sections)`,
     });
     pushToast(
-      'Demonstration report downloaded',
-      `${reportId} exported client-side with explicit provenance headers.`,
+      `${demoMode ? 'Synthetic demo' : 'Local research'} report downloaded`,
+      `${reportId} exported with ${reportModel.sections.length} selected section(s) from the shared report model.`,
       'success'
     );
   };
@@ -102,7 +105,7 @@ export const ReportsExportScreen: React.FC = () => {
     setLastGeneratedReportMeta({
       id: reportId,
       timestamp: new Date().toLocaleString(),
-      format: 'Browser Print View',
+      format: `Browser Print View (${reportModel.sections.length} sections)`,
     });
     window.print();
   };
@@ -113,14 +116,15 @@ export const ReportsExportScreen: React.FC = () => {
       <section className="no-print flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#D9D5CA]">
         <div>
           <div className="font-mono text-[11px] text-[#356657] mb-1.5">
-            10 · REPORTS & EXPORT · AUDITABLE SCIENTIFIC REPORTING
+            10 · REPORTS &amp; EXPORT · AUDITABLE SCIENTIFIC REPORTING
           </div>
           <h1 className="font-serif text-[34px] sm:text-[40px] leading-tight text-[#172923]">
             Make the evidence understandable. Make the limitations visible.
           </h1>
           <p className="font-editorial text-[14px] text-[#4E5E57] mt-2 max-w-2xl leading-relaxed">
-            Configure report sections, verify missing evidence dependencies, and preview or export
-            an auditable report with explicit synthetic provenance boundaries.
+            Live preview, print layout, and Markdown export are generated from one shared auditable
+            report model—preserving selected sections, measurement units, provenance, and mandatory
+            watermarks.
           </p>
         </div>
 
@@ -128,7 +132,8 @@ export const ReportsExportScreen: React.FC = () => {
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-[#D9D5CA] bg-[#FAF8F4] text-[12.5px] font-medium text-[#172923] hover:border-[#356657]"
+            disabled={reportModel.sections.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-[#D9D5CA] bg-[#FAF8F4] text-[12.5px] font-medium text-[#172923] hover:border-[#356657] disabled:opacity-40"
           >
             <Printer className="w-4 h-4" />
             <span>Print report</span>
@@ -136,7 +141,7 @@ export const ReportsExportScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadMarkdownReport}
-            disabled={selectedReportSections.length === 0}
+            disabled={reportModel.sections.length === 0}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#172923] text-[#FAF8F4] text-[12.5px] font-medium hover:bg-[#243F36] disabled:opacity-40"
           >
             <Download className="w-4 h-4" />
@@ -157,11 +162,11 @@ export const ReportsExportScreen: React.FC = () => {
               </span>
             </div>
             <p className="text-[12px] text-[#4E5E57] font-editorial">
-              This report cannot be marked fully publication-ready while the following upstream
-              dependencies remain unresolved:
+              This report cannot be marked publication-ready while these upstream dependencies
+              remain unresolved:
             </p>
             <ul className="space-y-1.5 text-[12px] text-[#2A3B34] list-disc pl-4 font-editorial">
-              {missingDependencies.map((gap, i) => (
+              {reportModel.readinessGaps.map((gap, i) => (
                 <li key={i}>{gap}</li>
               ))}
             </ul>
@@ -179,7 +184,8 @@ export const ReportsExportScreen: React.FC = () => {
               <div>
                 <h2 className="font-serif text-[19px] text-[#172923]">Report Sections</h2>
                 <span className="font-mono text-[11px] text-[#5D6C66]">
-                  {selectedReportSections.length} / {ALL_REPORT_SECTIONS.length} selected
+                  {selectedReportSections.length} / {ALL_REPORT_SECTIONS.length} selected (synced to
+                  preview, print &amp; .md)
                 </span>
               </div>
               <button
@@ -194,7 +200,11 @@ export const ReportsExportScreen: React.FC = () => {
             <div className="divide-y divide-[#D9D5CA] max-h-[460px] overflow-y-auto">
               {ALL_REPORT_SECTIONS.map((sec) => {
                 const checked = selectedReportSections.includes(sec.id);
-                const missingData = sec.requiresDemoOrLocal && !demoMode && stagedFiles.length === 0;
+                const missingData =
+                  sec.requiresDemoOrLocal &&
+                  !demoMode &&
+                  stagedFiles.length === 0 &&
+                  lineages.length === 0;
                 return (
                   <label
                     key={sec.id}
@@ -229,198 +239,110 @@ export const ReportsExportScreen: React.FC = () => {
         </aside>
 
         {/* Right Live Archival Ivory Report Paper Preview (8 cols) */}
-        <article className="xl:col-span-8 print-report-sheet bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-7 sm:p-10 space-y-7">
+        <article
+          data-testid="report-preview-sheet"
+          className="xl:col-span-8 print-report-sheet bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-7 sm:p-10 space-y-7"
+        >
           {/* Paper Masthead */}
           <header className="border-b-2 border-[#172923] pb-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
               <span className="text-[#356657] font-semibold">
                 NEUROTRACE — THE EVIDENCE ATLAS
               </span>
-              <span className={demoMode ? 'text-[#B4442E] font-semibold' : 'text-[#5D6C66]'}>
-                {demoMode
-                  ? 'SYNTHETIC DEMONSTRATION REPORT — NOT EXPERIMENTAL RESULTS'
-                  : 'LOCAL WORKSPACE REPORT — EMPTY DATA AUDIT'}
+              <span className={demoMode ? 'text-[#B4442E] font-semibold' : 'text-[#2B5A4C] font-semibold'}>
+                {reportModel.watermark}
               </span>
             </div>
 
             <h2 className="font-serif text-[32px] leading-tight text-[#172923]">
-              {experimentPlan.name}
+              {experimentPlan.name || 'Untitled Local Organoid Assay'}
             </h2>
 
             <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px] text-[#4E5E57]">
               <span>Experiment ID: {experimentPlan.id}</span>
               <span>Plan status: {experimentPlan.status}</span>
               <span>
-                Report ID: {lastGeneratedReportMeta ? lastGeneratedReportMeta.id : 'Preview (unexported)'}
+                Report ID:{' '}
+                {lastGeneratedReportMeta ? lastGeneratedReportMeta.id : reportModel.reportId}
               </span>
               <span>Plate: {plateCounts.totalAssigned}/96 wells</span>
+              <span>Sections: {reportModel.sections.length}</span>
             </div>
           </header>
 
-          {selectedReportSections.length === 0 ? (
+          {reportModel.sections.length === 0 ? (
             <p className="text-[14px] text-[#5D6C66] font-editorial py-10 text-center">
-              Select at least one report section on the left to populate the preview.
+              Select at least one report section on the left to populate the preview and enable
+              Markdown or Print export.
             </p>
           ) : (
             <div className="space-y-6 text-[13px] text-[#2A3B34] font-editorial leading-relaxed">
-              {hasSection('executive-overview') && (
-                <section className="space-y-2">
-                  <h3 className="font-serif text-[20px] text-[#172923]">01. Executive Overview</h3>
-                  <p>
-                    {demoMode
-                      ? 'This synthetic demonstration report documents an evidence-calibrated reliability review of an apparent Day 19 projected-area reduction in cortical organoid screening arm NT-402 (30 µM). Across six independent E-CARFA dimensions, multiple upstream reliability limitations—including unverified Lab B pixel-scale calibration, perimeter well placement, and low biological sample size (n = 2)—preclude attributing the observed change to drug-induced neurotoxicity.'
-                      : 'No local experimental microscopy observations or response datasets have been imported. This report records the prospective Assay Sentinel design state and documents all unresolved evidence dependencies.'}
-                  </p>
-                </section>
-              )}
-
-              {hasSection('experiment-metadata') && (
-                <section className="space-y-2 pt-4 border-t border-[#D9D5CA]">
+              {reportModel.sections.map((section, idx) => (
+                <section
+                  key={section.id}
+                  data-report-section={section.id}
+                  className={idx === 0 ? 'space-y-2.5' : 'space-y-2.5 pt-5 border-t border-[#D9D5CA]'}
+                >
                   <h3 className="font-serif text-[20px] text-[#172923]">
-                    02. Experiment Metadata & Plate Summary
+                    {section.orderNumber}. {section.title}
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[11px]">
-                    <div className="p-2.5 bg-[#F3F0E7] rounded-[6px]">
-                      <div className="text-[#5D6C66]">Model</div>
-                      <div className="text-[#172923] font-medium mt-0.5 truncate">
-                        {experimentPlan.organoidModel}
-                      </div>
-                    </div>
-                    <div className="p-2.5 bg-[#F3F0E7] rounded-[6px]">
-                      <div className="text-[#5D6C66]">Conditions</div>
-                      <div className="text-[#172923] font-medium mt-0.5">{conditions.length}</div>
-                    </div>
-                    <div className="p-2.5 bg-[#F3F0E7] rounded-[6px]">
-                      <div className="text-[#5D6C66]">Assigned wells</div>
-                      <div className="text-[#172923] font-medium mt-0.5">
-                        {plateCounts.totalAssigned} / 96
-                      </div>
-                    </div>
-                    <div className="p-2.5 bg-[#F3F0E7] rounded-[6px]">
-                      <div className="text-[#5D6C66]">Replicate plan</div>
-                      <div className="text-[#172923] font-medium mt-0.5">
-                        {experimentPlan.biologicalReplicates} bio × {experimentPlan.technicalReplicatesPerBio} tech
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              )}
+                  <p>{section.lead}</p>
 
-              {hasSection('data-provenance') && (
-                <section className="space-y-2 pt-4 border-t border-[#D9D5CA]">
-                  <h3 className="font-serif text-[20px] text-[#172923]">03. Data Provenance</h3>
-                  <p>
-                    NEUROTRACE enforces strict separation between (A) published reference dataset
-                    context (Schröter et al., 2024; 1,400+ images, 64 lineages), (B) locally
-                    imported user files ({stagedFiles.length} staged, {reconciliation.parsedRowCount}{' '}
-                    manifest rows parsed), and (C) synthetic demonstration records (
-                    {demoMode ? 'currently active and watermarked' : 'currently disabled'}).
-                  </p>
-                </section>
-              )}
+                  {section.callout && (
+                    <div
+                      className={`p-3 rounded-[7px] text-[12px] font-mono ${
+                        section.callout.tone === 'caution'
+                          ? 'bg-[#D5AD67]/16 border border-[#D5AD67]/50 text-[#7D5714]'
+                          : 'bg-[#F3F0E7] border border-[#D9D5CA] text-[#35463F]'
+                      }`}
+                    >
+                      {section.callout.text}
+                    </div>
+                  )}
 
-              {hasSection('ecarfa-findings') && (
-                <section className="space-y-3 pt-4 border-t border-[#D9D5CA]">
-                  <h3 className="font-serif text-[20px] text-[#172923]">
-                    E-CARFA Six-Dimension Findings
-                  </h3>
-                  <div className="border border-[#D9D5CA] rounded-[8px] overflow-x-auto">
-                    <table className="w-full text-left text-[12px]">
-                      <thead className="bg-[#F3F0E7] font-mono text-[11px] text-[#4E5E57] border-b border-[#D9D5CA]">
-                        <tr>
-                          <th className="px-3 py-2 font-medium">Dimension</th>
-                          <th className="px-3 py-2 font-medium">Status</th>
-                          <th className="px-3 py-2 font-medium">Assessment summary</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#D9D5CA]">
-                        {ecarfaDimensions.map((dim) => (
-                          <tr key={dim.id}>
-                            <td className="px-3 py-2 font-mono text-[#172923] whitespace-nowrap">
-                              {dim.number} · {dim.shortName}
-                            </td>
-                            <td className="px-3 py-2">
-                              <ECarfaStatusText status={dim.status} />
-                            </td>
-                            <td className="px-3 py-2 text-[#35463F]">{dim.summary}</td>
+                  {section.bullets.length > 0 && (
+                    <ul className="list-disc pl-5 space-y-1 text-[#35463F]">
+                      {section.bullets.map((b, bIdx) => (
+                        <li key={bIdx}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {section.table && section.table.rows.length > 0 && (
+                    <div className="border border-[#D9D5CA] rounded-[8px] overflow-x-auto pt-0.5">
+                      <table className="w-full text-left text-[11.5px]">
+                        <thead className="bg-[#F3F0E7] font-mono text-[10.5px] text-[#4E5E57] border-b border-[#D9D5CA]">
+                          <tr>
+                            {section.table.headers.map((h) => (
+                              <th key={h} className="px-3 py-2 font-medium whitespace-nowrap">
+                                {h}
+                              </th>
+                            ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              )}
-
-              {(hasSection('morphology-analysis') || hasSection('pharmacological-response')) && (
-                <section className="space-y-2 pt-4 border-t border-[#D9D5CA]">
-                  <h3 className="font-serif text-[20px] text-[#172923]">
-                    Morphology & Pharmacological Gating Summary
-                  </h3>
-                  {demoMode ? (
-                    <p>
-                      Synthetic lineages demonstrate distinct source-reported versus mask-derived
-                      areas across Days 2–30 with preserved unacquired gaps. Empirical 4PL IC50/EC50
-                      and Z&apos;-factor statistics remain locked pending verified biological
-                      replicate distributions and matched control variance.
-                    </p>
-                  ) : (
-                    <p className="text-[#5D6C66]">
-                      No local morphological or response series computed. All potency and assay
-                      separation calculations remain gated.
-                    </p>
+                        </thead>
+                        <tbody className="divide-y divide-[#D9D5CA]">
+                          {section.table.rows.map((row, rIdx) => (
+                            <tr key={rIdx}>
+                              {row.map((cell, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className={`px-3 py-2 ${
+                                    cIdx === 0
+                                      ? 'font-mono text-[#172923] whitespace-nowrap'
+                                      : 'text-[#35463F]'
+                                  }`}
+                                >
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </section>
-              )}
-
-              {hasSection('failure-autopsy') && (
-                <section className="space-y-2 pt-4 border-t border-[#D9D5CA]">
-                  <h3 className="font-serif text-[20px] text-[#172923]">
-                    Failure Autopsy Attribution
-                  </h3>
-                  <p>
-                    {demoMode
-                      ? `${SYNTHETIC_FAILURE_CASE.caseId}: ${SYNTHETIC_FAILURE_CASE.qualifiedOutcome}`
-                      : 'No Failure Autopsy case active in local empty-data mode.'}
-                  </p>
-                </section>
-              )}
-
-              {(hasSection('evidence-limitations') || hasSection('methodology')) && (
-                <section className="space-y-2 pt-4 border-t border-[#D9D5CA]">
-                  <h3 className="font-serif text-[20px] text-[#172923]">
-                    Explicit Interpretation Boundaries & Methodology
-                  </h3>
-                  <ul className="list-disc pl-5 space-y-1 text-[#35463F]">
-                    <li>
-                      Outer organoid boundary denotes a 2D silhouette contour, not confirmation of a
-                      viable cellular rim.
-                    </li>
-                    <li>
-                      Dark-core candidate denotes an optically darker internal region, not confirmed
-                      necrosis.
-                    </li>
-                    <li>
-                      Technical replicates are nested within independent biological organoids and
-                      are never pooled as independent statistical samples.
-                    </li>
-                    <li>
-                      Display brightness/contrast enhancements remain strictly separated from
-                      original files and calibrated measurements.
-                    </li>
-                  </ul>
-                </section>
-              )}
-
-              {hasSection('references') && (
-                <section className="space-y-1.5 pt-4 border-t border-[#D9D5CA] font-mono text-[11px] text-[#4E5E57]">
-                  <h3 className="font-serif text-[18px] text-[#172923] font-sans">References</h3>
-                  <p>{PUBLISHED_DATASET_CONTEXT.citation}</p>
-                  <p>
-                    {PUBLISHED_DATASET_CONTEXT.journal} · Zenodo DOI: {PUBLISHED_DATASET_CONTEXT.doi}{' '}
-                    · {PUBLISHED_DATASET_CONTEXT.url}
-                  </p>
-                </section>
-              )}
+              ))}
             </div>
           )}
         </article>

@@ -28,7 +28,9 @@ export const CommandCentreScreen: React.FC = () => {
     setDemoMode,
     workspaceId,
     setWorkspaceId,
+    experimentPlan,
     lineages,
+    allActiveObservations,
     openLineageInPassport,
     openObservationInScreen,
     navigateTo,
@@ -40,7 +42,7 @@ export const CommandCentreScreen: React.FC = () => {
   } = useNeurotrace();
 
   const [activityFilter, setActivityFilter] = useState<string>('All');
-  const [selectedDaySlot, setSelectedDaySlot] = useState<number | null>(19);
+  const [selectedDaySlot, setSelectedDaySlot] = useState<number | null>(null);
 
   const activeWorkspace =
     DEMO_WORKSPACES.find((w) => w.id === workspaceId) ?? DEMO_WORKSPACES[0];
@@ -66,12 +68,13 @@ export const CommandCentreScreen: React.FC = () => {
   }, [demoMode, activityFilter]);
 
   const recentObservations = useMemo(() => {
-    if (!demoMode) return [];
-    const flat = lineages.flatMap((l) => l.observations);
-    return selectedDaySlot
+    const flat = demoMode
+      ? lineages.flatMap((l) => l.observations)
+      : allActiveObservations;
+    return selectedDaySlot !== null
       ? flat.filter((o) => o.day === selectedDaySlot)
-      : flat.slice(0, 6);
-  }, [demoMode, lineages, selectedDaySlot]);
+      : flat.slice(0, 8);
+  }, [demoMode, lineages, allActiveObservations, selectedDaySlot]);
 
   return (
     <div className="space-y-8">
@@ -81,10 +84,14 @@ export const CommandCentreScreen: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#4E5E57] mb-3">
             <span>NEUROTRACE · THE EVIDENCE ATLAS</span>
             <span aria-hidden="true">/</span>
-            <span>{activeWorkspace.experimentId}</span>
+            <span>{demoMode ? activeWorkspace.experimentId : experimentPlan.id}</span>
             <span aria-hidden="true">/</span>
             <span className={demoMode ? 'text-[#9A6F22]' : 'text-[#356657]'}>
-              {demoMode ? 'Synthetic demonstration active' : 'Local empty-data mode'}
+              {demoMode
+                ? 'Synthetic demonstration active'
+                : lineages.length > 0
+                  ? `Local research workspace (${lineages.length} hydrated lineage${lineages.length === 1 ? '' : 's'})`
+                  : 'Local research workspace (empty)'}
             </span>
           </div>
           <h1 className="font-serif text-[40px] sm:text-[48px] leading-[1.08] text-[#172923] tracking-tight">
@@ -97,23 +104,32 @@ export const CommandCentreScreen: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="cc-experiment-select" className="font-mono text-[10px] text-[#5D6C66]">
-              Current workspace
-            </label>
-            <select
-              id="cc-experiment-select"
-              value={workspaceId}
-              onChange={(e) => setWorkspaceId(e.target.value)}
-              className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[8px] px-3 py-2 text-[13px] text-[#172923] font-medium"
-            >
-              {DEMO_WORKSPACES.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.experimentId} — {ws.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {demoMode ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="cc-experiment-select" className="font-mono text-[10px] text-[#5D6C66]">
+                Synthetic demo workspace
+              </label>
+              <select
+                id="cc-experiment-select"
+                value={workspaceId}
+                onChange={(e) => setWorkspaceId(e.target.value)}
+                className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[8px] px-3 py-2 text-[13px] text-[#172923] font-medium"
+              >
+                {DEMO_WORKSPACES.map((ws) => (
+                  <option key={ws.id} value={ws.id}>
+                    {ws.experimentId} — {ws.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <span className="font-mono text-[10px] text-[#5D6C66]">Local workspace</span>
+              <div className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[8px] px-3 py-2 text-[13px] text-[#172923] font-medium">
+                {experimentPlan.id} — {experimentPlan.name || 'Untitled Local Assay'}
+              </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => navigateTo('failure-autopsy')}
@@ -230,11 +246,13 @@ export const CommandCentreScreen: React.FC = () => {
                 </p>
               </div>
               <span className="font-mono text-[11px] text-[#5D6C66]">
-                {demoMode ? '4 synthetic lineages' : `${new Set(reconciliation.rows.map((r) => r.org_id)).size} local lineages`}
+                {demoMode
+                  ? `${lineages.length} synthetic lineages`
+                  : `${lineages.length} hydrated local lineage${lineages.length === 1 ? '' : 's'}`}
               </span>
             </div>
 
-            {demoMode ? (
+            {lineages.length > 0 ? (
               <div className="divide-y divide-[#D9D5CA]">
                 {lineages.map((lin) => (
                   <button
@@ -252,7 +270,7 @@ export const CommandCentreScreen: React.FC = () => {
                           ·
                         </span>
                         <span className="font-mono text-[12px] text-[#356657]">
-                          Clone {lin.clone}
+                          {lin.clone}
                         </span>
                         <span className="text-[#B8B3A6]" aria-hidden="true">
                           ·
@@ -266,7 +284,7 @@ export const CommandCentreScreen: React.FC = () => {
                     <div className="flex items-center gap-4 shrink-0">
                       <div className="text-right font-mono text-[11px]">
                         <div className="text-[#172923] font-medium">
-                          {lin.observations.length} obs / 10 days
+                          {lin.observations.length} obs
                         </div>
                         <div
                           className={
@@ -375,17 +393,23 @@ export const CommandCentreScreen: React.FC = () => {
                   <span className="font-medium text-[#172923]">
                     {demoMode
                       ? `Pending autopsy: ${SYNTHETIC_FAILURE_CASE.caseId}`
-                      : 'No local microscopy observations processed'}
+                      : lineages.length > 0
+                        ? `Local reliability audit (${lineages.length} lineage${lineages.length === 1 ? '' : 's'})`
+                        : 'No local microscopy observations processed'}
                   </span>
                   <p className="text-[12px] text-[#4E5E57] mt-0.5">
                     {demoMode
                       ? 'Apparent Day 19 area reduction has 6 upstream alternative explanations.'
-                      : 'Stage local CSV manifest and brightfield images in Trust Gate.'}
+                      : lineages.length > 0
+                        ? 'Review non-causal local E-CARFA audit findings across D01–D06.'
+                        : 'Stage local CSV manifest and brightfield images in Trust Gate.'}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigateTo(demoMode ? 'failure-autopsy' : 'trust-gate')}
+                  onClick={() =>
+                    navigateTo(demoMode || lineages.length > 0 ? 'failure-autopsy' : 'trust-gate')
+                  }
                   className="font-mono text-[11px] text-[#356657] hover:underline shrink-0"
                 >
                   Review
@@ -562,21 +586,19 @@ export const CommandCentreScreen: React.FC = () => {
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-[14px] font-semibold text-[#172923]">
                 {demoMode
-                  ? `Recent Observations (Synthetic${selectedDaySlot ? ` · Day ${selectedDaySlot}` : ''})`
-                  : 'Recent Local Observations'}
+                  ? `Recent Observations (Synthetic${selectedDaySlot !== null ? ` · Day ${selectedDaySlot}` : ''})`
+                  : `Hydrated Local Observations${selectedDaySlot !== null ? ` · Day ${selectedDaySlot}` : ''}`}
               </h3>
-              {demoMode && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo('reports-export')}
-                  className="font-mono text-[11px] text-[#356657] hover:underline"
-                >
-                  Open report preview
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => navigateTo('reports-export')}
+                className="font-mono text-[11px] text-[#356657] hover:underline"
+              >
+                Open report preview
+              </button>
             </div>
 
-            {demoMode && recentObservations.length > 0 ? (
+            {recentObservations.length > 0 ? (
               <div className="border border-[#D9D5CA] rounded-[8px] overflow-x-auto">
                 <table className="w-full text-left text-[12px]">
                   <thead className="bg-[#F3F0E7] text-[#4E5E57] font-mono text-[11px] border-b border-[#D9D5CA]">
@@ -590,10 +612,14 @@ export const CommandCentreScreen: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-[#D9D5CA]">
                     {recentObservations.map((obs) => (
-                      <tr key={obs.img_id} className="hover:bg-[#F3F0E7]/50">
-                        <td className="px-3 py-2 font-mono text-[#172923]">{obs.img_id}</td>
+                      <tr key={`${obs.org_id}-${obs.img_id}`} className="hover:bg-[#F3F0E7]/50">
+                        <td className="px-3 py-2 font-mono text-[#172923] max-w-[160px] truncate">
+                          {obs.img_id}
+                        </td>
                         <td className="px-3 py-2 font-mono text-[#4E5E57]">{obs.org_id}</td>
-                        <td className="px-3 py-2 font-mono text-[#172923]">D{obs.day}</td>
+                        <td className="px-3 py-2 font-mono text-[#172923]">
+                          {obs.day !== null ? `D${obs.day}` : 'Unsp.'}
+                        </td>
                         <td className="px-3 py-2">
                           <QcSeverityText severity={obs.qcFlag} />
                         </td>
@@ -615,9 +641,9 @@ export const CommandCentreScreen: React.FC = () => {
               </div>
             ) : (
               <div className="p-4 bg-[#F3F0E7]/60 rounded-[8px] border border-[#D9D5CA] text-[12px] text-[#4E5E57] font-editorial">
-                {demoMode
-                  ? `No synthetic observations recorded on Day ${selectedDaySlot} (preserved imaging gap). Click "Show all days" above.`
-                  : 'No local observations processed yet. Import a CSV manifest and brightfield images in Trust Gate.'}
+                {selectedDaySlot !== null
+                  ? `No observations recorded on Day ${selectedDaySlot} (preserved imaging gap). Click "Show all days" above.`
+                  : 'No local observations imported yet. Stage a Schröter-format CSV manifest and brightfield images in Trust Gate.'}
               </div>
             )}
           </div>

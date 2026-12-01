@@ -11,13 +11,17 @@ export const FailureAutopsyScreen: React.FC = () => {
     setDemoMode,
     activeAutopsyLayerId,
     setActiveAutopsyLayerId,
+    localFailureAudit,
     openObservationInScreen,
     navigateTo,
   } = useNeurotrace();
 
-  const activeLayer: FailureLayer =
-    SYNTHETIC_FAILURE_CASE.layers.find((l) => l.id === activeAutopsyLayerId) ??
-    SYNTHETIC_FAILURE_CASE.layers[0];
+  const activeCase = demoMode ? SYNTHETIC_FAILURE_CASE : localFailureAudit;
+  const isSyntheticCase = demoMode;
+
+  const activeLayer: FailureLayer | null = activeCase
+    ? activeCase.layers.find((l) => l.id === activeAutopsyLayerId) ?? activeCase.layers[0] ?? null
+    : null;
 
   const handleJumpToEvidence = (layer: FailureLayer) => {
     if (layer.sourceObservationId) {
@@ -36,9 +40,9 @@ export const FailureAutopsyScreen: React.FC = () => {
             08 · FAILURE AUTOPSY · SIGNATURE EVIDENCE-CALIBRATED INVESTIGATION
           </div>
           <div className="font-mono text-[11px] text-[#B6C6BF]">
-            {demoMode
-              ? `Case ${SYNTHETIC_FAILURE_CASE.caseId} · ${SYNTHETIC_FAILURE_CASE.experimentId} · ${SYNTHETIC_FAILURE_CASE.investigationStatus}`
-              : 'No active empirical failure case'}
+            {activeCase
+              ? `${isSyntheticCase ? '[SYNTHETIC DEMONSTRATION CASE] ' : '[LOCAL WORKSPACE AUDIT] '}Case ${activeCase.caseId} · ${activeCase.experimentId}`
+              : 'No local files or conditions loaded'}
           </div>
         </div>
 
@@ -48,21 +52,28 @@ export const FailureAutopsyScreen: React.FC = () => {
               When a promising result deserves a second look.
             </h1>
             <p className="font-editorial text-[14.5px] text-[#C8D6CF] leading-relaxed max-w-2xl">
-              Trace apparent screening success through all six E-CARFA evidence layers. Investigate
-              where uncertainty enters before trusting a headline drug-response conclusion.
+              Trace apparent screening findings through all six E-CARFA evidence layers. Investigate
+              where uncertainty enters before trusting any headline conclusion — never asserting
+              biological causality.
             </p>
           </div>
 
-          {demoMode && (
+          {activeCase && (
             <div className="lg:col-span-5 rounded-[9px] bg-[#1F362E] border border-[#315246] p-4 space-y-2.5">
-              <div className="font-mono text-[10.5px] text-[#F0927D]">
-                INVESTIGATED HEADLINE CLAIM (SYNTHETIC DEMO)
+              <div
+                className={`font-mono text-[10.5px] font-semibold ${
+                  isSyntheticCase ? 'text-[#F0927D]' : 'text-[#8CB6A4]'
+                }`}
+              >
+                {isSyntheticCase
+                  ? 'SYNTHETIC DEMONSTRATION CASE — NON-EMPIRICAL ILLUSTRATION'
+                  : 'LOCAL RESEARCH RELIABILITY AUDIT — NON-CAUSAL'}
               </div>
               <div className="text-[15px] font-semibold text-[#FAF8F4] leading-snug">
-                {SYNTHETIC_FAILURE_CASE.title}
+                {activeCase.title}
               </div>
               <p className="text-[12.5px] text-[#C8D6CF] font-editorial leading-relaxed">
-                {SYNTHETIC_FAILURE_CASE.apparentFinding}
+                {activeCase.apparentFinding}
               </p>
               <div className="pt-2 border-t border-[#315246] flex items-center justify-between text-[11px] font-mono">
                 <span className="text-[#9EB3AA]">Evidence state (no single score):</span>
@@ -73,25 +84,52 @@ export const FailureAutopsyScreen: React.FC = () => {
         </div>
       </section>
 
-      {!demoMode ? (
+      {!activeCase || !activeLayer ? (
         <section className="bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] p-10 text-center space-y-4">
           <h2 className="font-serif text-[26px] text-[#172923]">
-            No Failure Autopsy case loaded
+            No local Failure Autopsy audit ready yet
           </h2>
           <p className="text-[14px] text-[#4E5E57] max-w-xl mx-auto font-editorial leading-relaxed">
-            Switch on the Synthetic Demo Workspace to walk through the six-layer E-CARFA autopsy of
-            an apparent Day 19 organoid area reduction (<span className="font-mono">DEMO-CASE-01</span>).
+            Import a Schröter-format CSV manifest in Trust Gate or configure conditions in Assay
+            Sentinel to generate a live six-layer reliability audit from your local records, or
+            enable the Synthetic Demo Workspace to walk through synthetic case{' '}
+            <span className="font-mono">DEMO-CASE-01</span>.
           </p>
-          <button
-            type="button"
-            onClick={() => setDemoMode(true)}
-            className="px-4 py-2 rounded-[8px] bg-[#356657] text-[#FAF8F4] text-[13px] font-medium"
-          >
-            Enable Synthetic Demo Workspace
-          </button>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigateTo('trust-gate')}
+              className="px-4 py-2 rounded-[8px] bg-[#356657] text-[#FAF8F4] text-[13px] font-medium"
+            >
+              Import data in Trust Gate
+            </button>
+            <button
+              type="button"
+              onClick={() => setDemoMode(true)}
+              className="px-4 py-2 rounded-[8px] border border-[#D9D5CA] bg-[#F3F0E7] text-[#172923] text-[13px] font-medium"
+            >
+              Enable Synthetic Demo Workspace
+            </button>
+          </div>
         </section>
       ) : (
         <>
+          {/* Permanent Synthetic Provenance Callout when viewing DEMO-CASE-01 */}
+          {isSyntheticCase && (
+            <div
+              role="note"
+              className="px-4 py-3 rounded-[9px] bg-[#D5AD67]/16 border border-[#D5AD67]/50 text-[12px] text-[#7D5714] flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="font-mono font-semibold">
+                SYNTHETIC DEMONSTRATION CASE (DEMO-CASE-01) — NOT REAL EXPERIMENTAL DATA
+              </span>
+              <span className="font-editorial">
+                Illustrative failure-attribution scenario demonstrating non-causal E-CARFA audit
+                workflow.
+              </span>
+            </div>
+          )}
+
           {/* Signature Animated Evidence Trail Diagram */}
           <section
             aria-label="Animated signature evidence trail"
@@ -103,8 +141,8 @@ export const FailureAutopsyScreen: React.FC = () => {
                   Signature Evidence Trail
                 </h2>
                 <p className="text-[12px] text-[#4E5E57] font-editorial">
-                  Select any of the six investigation layers below to animate the dependency chain
-                  from apparent result back to its upstream source record.
+                  Select any of the six investigation layers below to trace upstream evidence
+                  dependencies without asserting biological causality.
                 </p>
               </div>
               <span className="font-mono text-[11px] text-[#B4442E]">
@@ -117,9 +155,8 @@ export const FailureAutopsyScreen: React.FC = () => {
                 viewBox="0 0 920 128"
                 className="w-full min-w-[680px] h-auto block"
                 role="img"
-                aria-label={`Animated evidence trail connecting headline finding to ${activeLayer.evidenceSourceRef}`}
+                aria-label={`Animated evidence trail connecting ${activeCase.caseId} to ${activeLayer.evidenceSourceRef}`}
               >
-                {/* Animated dashed evidence dependency lines */}
                 <path
                   d="M 196 64 L 258 64"
                   stroke="#D55C43"
@@ -142,17 +179,17 @@ export const FailureAutopsyScreen: React.FC = () => {
                   className="animate-evidence-flow"
                 />
 
-                {/* Step 1: Selected Finding */}
+                {/* Step 1: Selected Finding / Audit Scope */}
                 <g transform="translate(12, 22)">
                   <rect width="184" height="84" rx="8" fill="#172923" />
                   <text x="14" y="24" fill="#D5AD67" fontSize="9.5" className="font-mono">
-                    1 · APPARENT RESULT
+                    {isSyntheticCase ? '1 · SYNTHETIC SIGNAL' : '1 · LOCAL AUDIT SCOPE'}
                   </text>
                   <text x="14" y="45" fill="#FAF8F4" fontSize="12" fontWeight="600">
-                    -38% Day 19 Area
+                    {isSyntheticCase ? '-38% Day 19 Area' : activeCase.experimentId}
                   </text>
                   <text x="14" y="64" fill="#B6C6BF" fontSize="10" className="font-mono">
-                    NT-402 (30 µM) vs DMSO
+                    {isSyntheticCase ? 'NT-402 (Synthetic)' : 'Imported Local Records'}
                   </text>
                 </g>
 
@@ -167,10 +204,10 @@ export const FailureAutopsyScreen: React.FC = () => {
                     strokeWidth="1.8"
                   />
                   <text x="14" y="24" fill="#B4442E" fontSize="9.5" className="font-mono">
-                    2 · SUSPECTED FAILURE ({activeLayer.dimensionId})
+                    2 · AUDIT LAYER ({activeLayer.dimensionId})
                   </text>
                   <text x="14" y="45" fill="#172923" fontSize="11.5" fontWeight="600">
-                    {activeLayer.dimensionTitle.replace(/^Layer \d+ — /, '')}
+                    {activeLayer.dimensionTitle.replace(/^Layer \d+ — /, '').slice(0, 26)}
                   </text>
                   <text x="14" y="65" fill="#4E5E57" fontSize="10" className="font-mono">
                     Status: {activeLayer.status}
@@ -190,11 +227,11 @@ export const FailureAutopsyScreen: React.FC = () => {
                   <text x="14" y="24" fill="#2B5A4C" fontSize="9.5" className="font-mono">
                     3 · SOURCE RECORD
                   </text>
-                  <text x="14" y="46" fill="#172923" fontSize="11.5" fontWeight="600">
-                    {activeLayer.evidenceSourceRef}
+                  <text x="14" y="46" fill="#172923" fontSize="11" fontWeight="600">
+                    {activeLayer.evidenceSourceRef.slice(0, 24)}
                   </text>
                   <text x="14" y="65" fill="#35463F" fontSize="10" className="font-mono">
-                    Traceable upstream artefact
+                    {isSyntheticCase ? 'Synthetic artefact' : 'Local provenance record'}
                   </text>
                 </g>
 
@@ -240,19 +277,18 @@ export const FailureAutopsyScreen: React.FC = () => {
 
           {/* Main Investigation Layout: 6 Expandable Layers (7 cols) + Active Autopsy Deep-Dive & Qualified Outcome (5 cols) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            {/* Six Independently Expandable Layers */}
             <section className="xl:col-span-7 bg-[#FAF8F4] border border-[#D9D5CA] rounded-[10px] overflow-hidden">
               <div className="px-5 py-4 border-b border-[#D9D5CA] flex items-baseline justify-between gap-2">
                 <h2 className="font-serif text-[21px] text-[#172923]">
                   Six-Layer E-CARFA Failure Attribution
                 </h2>
                 <span className="font-mono text-[11px] text-[#5D6C66]">
-                  Click any layer to trace source
+                  {isSyntheticCase ? 'Synthetic case DEMO-CASE-01' : 'Derived from local records'}
                 </span>
               </div>
 
               <div className="divide-y divide-[#D9D5CA]">
-                {SYNTHETIC_FAILURE_CASE.layers.map((layer) => {
+                {activeCase.layers.map((layer) => {
                   const isActive = layer.id === activeLayer.id;
                   return (
                     <div
@@ -384,19 +420,14 @@ export const FailureAutopsyScreen: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[13px] text-[#2A3B34] font-editorial leading-relaxed">
-                  {SYNTHETIC_FAILURE_CASE.qualifiedOutcome}
+                  {activeCase.qualifiedOutcome}
                 </p>
-                <ul className="space-y-1.5 text-[12px] text-[#4E5E57] font-mono pt-1">
-                  <li>· Potential acquisition issue identified (DEMO-IMG-004)</li>
-                  <li>· Identity continuity requires verification (Lab A → Lab B)</li>
-                  <li>· Measurement interpretation is limited (µm/px scale)</li>
-                  <li>· Statistical sufficiency not established (bio n = 2)</li>
-                  <li>· No drug-toxicity conclusion can currently be supported</li>
-                </ul>
                 <div className="pt-2 border-t border-[#D9D5CA] flex justify-between items-center">
                   <button
                     type="button"
-                    onClick={() => navigateTo('evidence-navigator', { returnFrom: 'failure-autopsy' })}
+                    onClick={() =>
+                      navigateTo('evidence-navigator', { returnFrom: 'failure-autopsy' })
+                    }
                     className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[#356657] hover:underline"
                   >
                     <span>Explore full graph in Evidence Navigator</span>

@@ -52,6 +52,7 @@ const EXPERIMENT_STATUSES: ExperimentStatus[] = [
 
 export const AssaySentinelScreen: React.FC = () => {
   const {
+    demoMode,
     experimentPlan,
     setExperimentPlan,
     conditions,
@@ -65,6 +66,7 @@ export const AssaySentinelScreen: React.FC = () => {
     clearAllWells,
     applyRandomisedPlate,
     randomisationApplied,
+    randomisationInvalidatedReason,
     concentrationConfig,
     setConcentrationConfig,
     ecarfaDimensions,
@@ -114,8 +116,12 @@ export const AssaySentinelScreen: React.FC = () => {
   );
 
   const seriesResult = useMemo(
-    () => calculateConcentrationSeries(concentrationConfig),
-    [concentrationConfig]
+    () =>
+      calculateConcentrationSeries(
+        concentrationConfig,
+        experimentPlan.minBiologicalReplicates
+      ),
+    [concentrationConfig, experimentPlan.minBiologicalReplicates]
   );
 
   const inspectedWellId = hoveredWell ?? selectedWells[selectedWells.length - 1] ?? null;
@@ -308,12 +314,21 @@ export const AssaySentinelScreen: React.FC = () => {
                 <h2 className="font-serif text-[22px] text-[#172923]">
                   Interactive 96-Well Plate ({experimentPlan.plateFormat})
                 </h2>
-                <span className="font-mono text-[11px] text-[#9A6F22]">
+                <span
+                  className={`font-mono text-[11px] ${
+                    randomisationInvalidatedReason && !randomisationApplied
+                      ? 'text-[#B4442E]'
+                      : 'text-[#9A6F22]'
+                  }`}
+                  data-testid="plate-randomisation-badge"
+                >
                   {randPreviewMap
                     ? 'PREVIEW — UNCOMMITTED'
                     : randomisationApplied
                       ? 'PLANNED · RANDOMISED'
-                      : 'PLANNED ALLOCATION'}
+                      : randomisationInvalidatedReason
+                        ? 'RANDOMISATION INVALIDATED'
+                        : 'PLANNED ALLOCATION'}
                 </span>
               </div>
               <p className="text-[12px] text-[#4E5E57] font-editorial mt-0.5">
@@ -565,6 +580,18 @@ export const AssaySentinelScreen: React.FC = () => {
               <Shuffle className="w-4 h-4 text-[#356657]" />
             </div>
 
+            {randomisationInvalidatedReason && !randomisationApplied && (
+              <div
+                className="p-3 rounded-[8px] bg-[#D55C43]/10 border border-[#D55C43]/40 text-[12px] text-[#9E3520] font-editorial"
+                data-testid="randomisation-invalidated-banner"
+              >
+                <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wide mb-0.5">
+                  Seeded randomisation invalidated
+                </div>
+                <p>{randomisationInvalidatedReason}</p>
+              </div>
+            )}
+
             <div className="space-y-3 text-[12px]">
               <div>
                 <label htmlFor="rand-seed" className="block font-mono text-[11px] text-[#4E5E57] mb-1">
@@ -657,7 +684,27 @@ export const AssaySentinelScreen: React.FC = () => {
           </div>
 
           <div className="divide-y divide-[#D9D5CA]">
-            {conditions.map((cond) => (
+            {conditions.length === 0 ? (
+              <div className="px-5 py-8 text-center space-y-2.5" data-testid="empty-conditions-state">
+                <p className="text-[13px] font-medium text-[#172923]">
+                  No experimental conditions defined in this{' '}
+                  {demoMode ? 'synthetic demonstration' : 'local research'} workspace.
+                </p>
+                <p className="text-[12px] text-[#5D6C66] font-editorial max-w-md mx-auto">
+                  Local research workspaces start clean without pre-loaded synthetic NT-402 arms.
+                  Add your own controls and treatment conditions before assigning 96-well positions.
+                </p>
+                <button
+                  type="button"
+                  onClick={openCreateCondition}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[7px] bg-[#356657] text-[#FAF8F4] text-[12px] font-medium hover:bg-[#284E42]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create first condition</span>
+                </button>
+              </div>
+            ) : (
+              conditions.map((cond) => (
               <div
                 key={cond.id}
                 className="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 hover:bg-[#F3F0E7]/45 transition-colors"
@@ -718,7 +765,8 @@ export const AssaySentinelScreen: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -994,7 +1042,7 @@ export const AssaySentinelScreen: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-3.5 rounded-[8px] bg-[#DCE5D9]/55 border border-[#356657]/30">
                 <label
                   htmlFor="bio-reps"
@@ -1018,6 +1066,32 @@ export const AssaySentinelScreen: React.FC = () => {
                 />
                 <p className="text-[11px] text-[#35463F] mt-1.5 font-editorial">
                   Effective statistical sample size per treatment arm.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-[8px] bg-[#F3F0E7] border border-[#D9D5CA]">
+                <label
+                  htmlFor="min-bio-reps"
+                  className="block font-mono text-[11px] text-[#35463F] font-medium"
+                >
+                  Protocol minimum biological n
+                </label>
+                <input
+                  id="min-bio-reps"
+                  type="number"
+                  min={1}
+                  max={16}
+                  value={experimentPlan.minBiologicalReplicates}
+                  onChange={(e) =>
+                    setExperimentPlan((p) => ({
+                      ...p,
+                      minBiologicalReplicates: Math.max(1, Number(e.target.value) || 1),
+                    }))
+                  }
+                  className="mt-2 w-24 px-2.5 py-1 rounded-[6px] border border-[#D9D5CA] bg-[#FAF8F4] font-mono text-[14px] font-semibold"
+                />
+                <p className="text-[11px] text-[#5D6C66] mt-1.5 font-editorial">
+                  Configurable protocol threshold used by E-CARFA D05/D06 and dilution warnings (not a universal constant).
                 </p>
               </div>
 
@@ -1118,35 +1192,42 @@ export const AssaySentinelScreen: React.FC = () => {
               </button>
             </div>
             <div className="p-5 space-y-2.5 max-h-[340px] overflow-y-auto">
-              {conditions.map((cond) => (
-                <label
-                  key={cond.id}
-                  className={`flex items-center gap-3 p-3 rounded-[8px] border cursor-pointer transition-colors ${
-                    assignTargetCondId === cond.id
-                      ? 'border-[#356657] bg-[#DCE5D9]/55'
-                      : 'border-[#D9D5CA] bg-[#F3F0E7]/45 hover:border-[#356657]/50'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="assign-condition"
-                    value={cond.id}
-                    checked={assignTargetCondId === cond.id}
-                    onChange={() => setAssignTargetCondId(cond.id)}
-                    className="accent-[#356657]"
-                  />
-                  <span
-                    className="w-3 h-3 rounded-full shrink-0"
-                    style={{ backgroundColor: cond.color }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#172923]">{cond.name}</div>
-                    <div className="font-mono text-[11px] text-[#5D6C66]">
-                      {cond.category} · {cond.concentration} {cond.concentrationUnit}
+              {conditions.length === 0 ? (
+                <p className="text-[12px] text-[#5D6C66] font-editorial">
+                  No conditions exist in this workspace yet. Close this dialog and create a
+                  condition first.
+                </p>
+              ) : (
+                conditions.map((cond) => (
+                  <label
+                    key={cond.id}
+                    className={`flex items-center gap-3 p-3 rounded-[8px] border cursor-pointer transition-colors ${
+                      assignTargetCondId === cond.id
+                        ? 'border-[#356657] bg-[#DCE5D9]/55'
+                        : 'border-[#D9D5CA] bg-[#F3F0E7]/45 hover:border-[#356657]/50'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="assign-condition"
+                      value={cond.id}
+                      checked={assignTargetCondId === cond.id}
+                      onChange={() => setAssignTargetCondId(cond.id)}
+                      className="accent-[#356657]"
+                    />
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0"
+                      style={{ backgroundColor: cond.color }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-[#172923]">{cond.name}</div>
+                      <div className="font-mono text-[11px] text-[#5D6C66]">
+                        {cond.category} · {cond.concentration} {cond.concentrationUnit}
+                      </div>
                     </div>
-                  </div>
-                </label>
-              ))}
+                  </label>
+                ))
+              )}
             </div>
             <div className="px-5 py-3.5 border-t border-[#D9D5CA] flex justify-end gap-2">
               <button
@@ -1159,7 +1240,8 @@ export const AssaySentinelScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={handleConfirmAssign}
-                className="px-4 py-2 rounded-[7px] bg-[#356657] text-[#FAF8F4] text-[12px] font-medium hover:bg-[#284E42]"
+                disabled={!assignTargetCondId || conditions.length === 0}
+                className="px-4 py-2 rounded-[7px] bg-[#356657] text-[#FAF8F4] text-[12px] font-medium hover:bg-[#284E42] disabled:opacity-40"
               >
                 Confirm assignment
               </button>

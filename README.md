@@ -318,8 +318,8 @@ The following five vertical-slice acceptance criteria define the target bar for 
 
 | Phase | Milestone | Scope & Deliverables |
 | --- | --- | --- |
-| **Phase 1 (Current)** | **Interactive Evidence Atlas Prototype** | Complete 10-screen React + TypeScript workstation, E-CARFA 6-dimension state engine, interactive 96-well Assay Sentinel, local CSV manifest parser, Failure Autopsy, Evidence Navigator, and Markdown report export |
-| **Phase 2** | **Local Real-Data Hydration & Image/Mask Rendering** | Connect local browser-uploaded brightfield TIFF/JPEG frames and binary masks directly into Dual-Zone Vision, Organoid Passport, and Phenotype trajectories; add `npm test` script |
+| **Phase 1 (Current)** | **Evidence-Connected Research Frontend** | Complete 10-screen React + TypeScript workstation, strict three-tier workspace isolation, RFC-4180 CSV manifest-to-lineage hydration (`org_id`), local JPEG/PNG preview rendering (preview-only safeguard), `px²` uncalibrated fallback, E-CARFA 6-dimension engine with configurable protocol `minBiologicalReplicates`, randomisation invalidation, local non-causal Failure Autopsy & Evidence Navigator, shared preview/print/Markdown report model, and `npm test` suite (12 unit tests) |
+| **Phase 2** | **Binary Microscopy & Mask Decoders** | Implement browser/WASM or backend decoders for multi-bit TIFF microscopy frames and NumPy (`.npy`/`.npz`) segmentation masks with verified pixel-scale (`µm/px`) calibration pipelines |
 | **Phase 3** | **Scientific Computing Backend & Benchmarking** | Python/FastAPI service implementing automated optical QC, U-Net/MONAI outer-boundary segmentation benchmarked on Schröter et al. (2024) with Dice/IoU cross-lab validation, and calibrated morphometry |
 | **Phase 4** | **Empirical Pharmacology & Persistent Audit Trail** | Sufficiency-gated 4PL IC50/EC50 and Z'-factor engine on real multi-dose organoid screening cohorts, PostgreSQL provenance persistence, and signed reproducible audit packages |
 
@@ -341,21 +341,24 @@ npm install
 npm run dev
 
 # 3. Type-check the TypeScript codebase
-npm run lint
+npm run typecheck   # or: npm run lint
 
-# 4. Build the production bundle into dist/
+# 4. Run the unit test suite (12 domain-logic tests via Node test runner + tsx)
+npm test
+
+# 5. Build the production bundle into dist/
 npm run build
 
-# 5. Preview the compiled production bundle locally
+# 6. Preview the compiled production bundle locally
 npm run preview
 ```
 
 ### Running Unit Tests
 
-> **Development gap note:** `package.json` does not currently define a `"test"` npm script. The 7 unit tests for NEUROTRACE's pure domain logic (`plateEngine`, `manifestParser`, `evidenceGraph`, `ecarfaEngine`) can be executed directly with Node's built-in test runner via `tsx`:
+All 12 unit tests covering `plateEngine`, `manifestParser`, `hydrationEngine`, `workspaceState`, `ecarfaEngine`, `evidenceGraph`, and `reportBuilder` run directly via:
 
 ```bash
-npx --yes tsx --test src/logic/neurotrace.test.ts
+npm test
 ```
 
 ---
@@ -432,7 +435,7 @@ npx --yes tsx --test src/logic/neurotrace.test.ts
 ### Contributing Guidelines
 1. Preserve strict scientific honesty: never collapse E-CARFA's six dimensions into a single composite score, never equate dark-core candidates with confirmed necrosis, and keep synthetic fixtures explicitly watermarked.
 2. Place pure computational and validation rules in `src/logic/` with accompanying `node:test` unit tests in `src/logic/neurotrace.test.ts`.
-3. Verify `npm run lint`, `npm run build`, and `npx --yes tsx --test src/logic/neurotrace.test.ts` before opening a pull request.
+3. Verify `npm run typecheck`, `npm test`, and `npm run build` before opening a pull request.
 
 ### Software Licence Status
 > **Notice:** No `LICENSE` file is currently present in this repository. Project maintainers should select and add an explicit open-source licence (e.g., MIT or Apache-2.0) prior to public distribution.
